@@ -910,7 +910,7 @@ impl Account {
             let list = match rustudio_account::headshots(&ids) {
                 Ok(l) => l,
                 Err(e) => {
-                    eprintln!("rustudio: account headshots fetch failed: {e}");
+                    eprintln!("HexStudio: account headshots fetch failed: {e}");
                     return;
                 }
             };

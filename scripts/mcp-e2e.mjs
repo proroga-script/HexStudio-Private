@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Local end-to-end smoke test for Rustudio Web MCP:
+ * Local end-to-end smoke test for HexStudio Web MCP:
  *   1. Starts `scripts/serve-web.mjs` on a local port.
- *   2. Opens the compiled Rustudio Web WASM app in headless Chromium with
+ *   2. Opens the compiled HexStudio Web WASM app in headless Chromium with
  *      `?mcp=1&mcp_session=...&mcp_token=...`.
  *   3. Waits for the WASM tab's outbound WebSocket to register on `/__mcp_ws`.
  *   4. Sends real Streamable HTTP MCP calls (`initialize`, `tools/list`,
@@ -85,7 +85,7 @@ async function main() {
     }
     console.log(`[e2e] serve-web listening on ${BASE}`);
 
-    // 2. Launch headless Chromium pointing at Rustudio Web with MCP auto-enabled
+    // 2. Launch headless Chromium pointing at HexStudio Web with MCP auto-enabled
     const url = `${BASE}/?mcp=1&mcp_session=${SESSION}&mcp_token=${TOKEN}&webgl=1`;
     browser = spawn(
       process.env.CHROME_BIN || "chromium",
@@ -123,9 +123,9 @@ async function main() {
       await sleep(250);
     }
     if (!connected) {
-      throw new Error(`Rustudio Web WASM tab did not register on /__mcp_ws within 45s.\nChromium stderr:\n${browserStderr.slice(-2000)}`);
+      throw new Error(`HexStudio Web WASM tab did not register on /__mcp_ws within 45s.\nChromium stderr:\n${browserStderr.slice(-2000)}`);
     }
-    console.log("[e2e] Rustudio Web WASM tab connected to MCP relay!");
+    console.log("[e2e] HexStudio Web WASM tab connected to MCP relay!");
 
     // 4. initialize
     const init = await rpc(
@@ -233,7 +233,7 @@ async function main() {
     assert.equal(stopped.body.result.isError, false, JSON.stringify(stopped.body));
     console.log("[e2e] set_source + get_source + play + run_luau (server) + stop OK");
 
-    console.log("[e2e] ALL RUSTUDIO WEB MCP CHECKS PASSED!");
+    console.log("[e2e] ALL HEXSTUDIO WEB MCP CHECKS PASSED!");
   } finally {
     cleanup();
   }

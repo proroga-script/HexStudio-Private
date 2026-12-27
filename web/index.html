@@ -7,8 +7,8 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Rustudio" />
-  <title>Rustudio Web</title>
+  <meta name="apple-mobile-web-app-title" content="HexStudio" />
+  <title>HexStudio Web</title>
   <link data-trunk rel="icon" href="../assets/icons/rustudio-256.png" />
   <link data-trunk rel="copy-file" href="apple-touch-icon.png" />
   <link data-trunk rel="copy-file" href="manifest.webmanifest" />
@@ -1035,7 +1035,7 @@
       const origInfo = console.info.bind(console);
       console.info = (...args) => {
         const s = fmt(args);
-        if (s.includes("GPU:") || s.includes("weak-GPU") || s.includes("reduced") || s.includes("rustudio") || s.includes("wgpu") || s.includes("bundle") || s.includes("mobile_ctx") || s.includes("Opened ") || s.includes("Terrain:")) {
+        if (s.includes("GPU:") || s.includes("weak-GPU") || s.includes("reduced") || s.includes("HexStudio") || s.includes("rustudio") || s.includes("wgpu") || s.includes("bundle") || s.includes("mobile_ctx") || s.includes("Opened ") || s.includes("Terrain:")) {
           send("info", `wasm=${wasmMB()}MB ${s}`);
         }
         return origInfo(...args);
@@ -2214,10 +2214,10 @@
             '<a class="error-btn secondary" href="#" id="rsw_reload_btn">Reload</a>';
 
           if (isIos) {
-            heading = "Update iOS to use Rustudio Web";
+            heading = "Update iOS to use HexStudio Web";
             bodyHtml =
-              '<p>Rustudio Web requires <strong>iOS / iPadOS 18.4 or newer</strong> (all browsers on iPhone &amp; iPad use the system Safari engine).</p>' +
-              '<p>Update in <strong>Settings → General → Software Update</strong>, or install the native Rustudio iOS app (supports <strong>iOS 15+</strong>).</p>';
+              '<p>HexStudio Web requires <strong>iOS / iPadOS 18.4 or newer</strong> (all browsers on iPhone &amp; iPad use the system Safari engine).</p>' +
+              '<p>Update in <strong>Settings → General → Software Update</strong>, or install the native HexStudio iOS app (supports <strong>iOS 15+</strong>).</p>';
             actionsHtml =
               '<a class="error-btn" href="/mobile">Download Native iOS App (iOS 15+)</a>' +
               '<a class="error-btn secondary" href="#" id="rsw_reload_btn">Reload</a>';
@@ -2594,7 +2594,7 @@
         const msg = err && (err.message || String(err)) || "Unknown error";
         overlay.innerHTML =
           '<div class="error-box">' +
-            '<h2>Failed to load Rustudio Web</h2>' +
+            '<h2>Failed to load HexStudio Web</h2>' +
             '<p>The WebAssembly download was interrupted or failed. Check your connection and try again.</p>' +
             '<pre></pre>' +
             '<div class="error-actions">' +
@@ -2665,13 +2665,13 @@
         ];
         const heading = opts.timedOut
           ? "Graphics initialization timed out"
-          : "Failed to initialize Rustudio Web";
+          : "Failed to initialize HexStudio Web";
         const bodyHtml = opts.timedOut
-          ? "<p>Rustudio Web finished downloading, but the browser did not finish initializing WebGPU / WebGL2.</p>" +
+          ? "<p>HexStudio Web finished downloading, but the browser did not finish initializing WebGPU / WebGL2.</p>" +
             (isIos
-              ? "<p>On iOS / iPadOS, try <strong>Reload with WebGL2</strong> or use the native Rustudio iOS app.</p>"
+              ? "<p>On iOS / iPadOS, try <strong>Reload with WebGL2</strong> or use the native HexStudio iOS app.</p>"
               : "<p>Try <strong>Reload with WebGL2</strong>, or check your browser's hardware acceleration settings.</p>")
-          : "<p>Rustudio Web encountered an error while initializing graphics.</p>";
+          : "<p>HexStudio Web encountered an error while initializing graphics.</p>";
         const webglUrl = buildWebGlReloadUrl();
         const actionsHtml =
           `<a class="error-btn" href="${webglUrl}">Reload with WebGL2</a>` +
@@ -2710,7 +2710,7 @@
           bootWatchdogTimer = 0;
           const overlay = document.getElementById("loading_overlay");
           if (overlay && !overlay.querySelector(".error-box")) {
-            console.error(`Rustudio Web init watchdog fired after ${ms}ms`);
+            console.error(`HexStudio Web init watchdog fired after ${ms}ms`);
             showBootInitError(
               `Timed out after ${Math.round(ms / 1000)}s waiting for graphics startup.`,
               { timedOut: true }
@@ -2875,7 +2875,7 @@
 
     // Prevent browser default hotkeys (bookmark Ctrl+D, find Ctrl+F/G, view-source
     // Ctrl+U, address bar Ctrl+L, history Ctrl+H, rotate Ctrl+R, tab switch
-    // Ctrl+1..4/9, F5 Play, plus any custom user shortcuts) so Rustudio shortcuts
+    // Ctrl+1..4/9, F5 Play, plus any custom user shortcuts) so HexStudio shortcuts
     // reach egui cleanly, while keeping clipboard (Ctrl+C/V/X), hard reload
     // (Ctrl+Shift+R), and DevTools (F12 / Ctrl+Shift+I/J/C) working.
     let rswCustomShortcuts = [];
@@ -3196,7 +3196,7 @@
     };
     window.__rswShareText = (title, text) => {
       if (navigator.share) {
-        navigator.share({ title: title || "Rustudio Layout", text }).catch(() => {});
+        navigator.share({ title: title || "HexStudio Layout", text }).catch(() => {});
         return true;
       }
       window.__rswCopyText(text);
@@ -3510,7 +3510,7 @@
       const sep = base.includes("?") ? "&" : "?";
       return `${base}${sep}host=${encodeURIComponent(String(host))}&port=${encodeURIComponent(String(port))}`;
     };
-    // Persistent IndexedDB blob store for Rustudio Web plugins (local .lua/.rbxm/.rbxmx
+    // Persistent IndexedDB blob store for HexStudio Web plugins (local .lua/.rbxm/.rbxmx
     // uploads and downloaded Creator Store .rbxm files). Preloads immediately on page
     // startup so WASM hydrates its virtual plugin store with zero async wait on reads.
     (() => {
@@ -3835,7 +3835,7 @@
   <canvas id="rustudio_canvas"></canvas>
   <div id="loading_overlay">
     <div class="spinner"></div>
-    <div><strong>Loading Rustudio Web…</strong></div>
+    <div><strong>Loading HexStudio Web…</strong></div>
     <div class="subtitle">Initializing WebAssembly &amp; WebGPU / WebGL2</div>
     <div class="progress-wrap" id="loading_progress_wrap">
       <div class="progress-track"><div class="progress-fill" id="loading_bar"></div></div>

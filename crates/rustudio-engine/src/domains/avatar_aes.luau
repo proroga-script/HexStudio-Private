@@ -317,7 +317,7 @@ M.PromptSaveAvatar = function(self, desc, rig)
 	local c = clone_desc("PromptSaveAvatar", desc)
 	rig = enumarg(rig, 2, Enum.HumanoidRigType)
 	start_prompt("PromptSaveAvatar")
-	dialog("Save Avatar", "Save this " .. rig.Name .. " avatar as your Roblox avatar? (rustudio never changes your avatar.)", "Save", nil, function(ok)
+	dialog("Save Avatar", "Save this " .. rig.Name .. " avatar as your Roblox avatar? (HexStudio never changes your avatar.)", "Save", nil, function(ok)
 		end_prompt("PromptSaveAvatar", "PromptSaveAvatarCompleted", ok and R.Success or R.PermissionDenied, ok and c or nil)
 	end)
 end
@@ -341,7 +341,7 @@ M.PromptCreateOutfit = function(self, desc, rig, options, outfitType)
 		end
 	end
 	start_prompt("PromptCreateOutfit")
-	dialog("Create Outfit", "Create a new outfit from this avatar? (rustudio never creates outfits.)", "Create", "Outfit name", function(ok)
+	dialog("Create Outfit", "Create a new outfit from this avatar? (HexStudio never creates outfits.)", "Create", "Outfit name", function(ok)
 		c:Destroy()
 		if ok then
 			end_prompt("PromptCreateOutfit", "PromptCreateOutfitCompleted", R.Success, nil)
@@ -365,9 +365,9 @@ local function outfit_prompt(name, event, title, body, confirm, field)
 		end)
 	end
 end
-M.PromptDeleteOutfit = outfit_prompt("PromptDeleteOutfit", "PromptDeleteOutfitCompleted", "Delete Outfit", "Delete this outfit? (rustudio never deletes outfits.)", "Delete")
-M.PromptRenameOutfit = outfit_prompt("PromptRenameOutfit", "PromptRenameOutfitCompleted", "Rename Outfit", "Rename this outfit? (rustudio never renames outfits.)", "Rename", "New name")
-M.PromptUpdateOutfit = outfit_prompt("PromptUpdateOutfit", "PromptUpdateOutfitCompleted", "Update Outfit", "Update this outfit to the current avatar? (rustudio never changes outfits.)", "Update")
+M.PromptDeleteOutfit = outfit_prompt("PromptDeleteOutfit", "PromptDeleteOutfitCompleted", "Delete Outfit", "Delete this outfit? (HexStudio never deletes outfits.)", "Delete")
+M.PromptRenameOutfit = outfit_prompt("PromptRenameOutfit", "PromptRenameOutfitCompleted", "Rename Outfit", "Rename this outfit? (HexStudio never renames outfits.)", "Rename", "New name")
+M.PromptUpdateOutfit = outfit_prompt("PromptUpdateOutfit", "PromptUpdateOutfitCompleted", "Update Outfit", "Update this outfit to the current avatar? (HexStudio never changes outfits.)", "Update")
 
 M.PromptSetFavorite = function(self, itemId, itemType, shouldFavorite)
 	itemId = cast(itemId, 1, "int64")
@@ -375,7 +375,7 @@ M.PromptSetFavorite = function(self, itemId, itemType, shouldFavorite)
 	argcheck(shouldFavorite, 3)
 	start_prompt("PromptSetFavorite")
 	local verb = shouldFavorite and "Favorite" or "Unfavorite"
-	dialog(verb .. " Item", verb .. " this " .. itemType.Name:lower() .. "? (rustudio never changes your favorites.)", verb, nil, function(ok)
+	dialog(verb .. " Item", verb .. " this " .. itemType.Name:lower() .. "? (HexStudio never changes your favorites.)", verb, nil, function(ok)
 		end_prompt("PromptSetFavorite", "PromptSetFavoriteCompleted", ok and R.Success or R.PermissionDenied)
 	end)
 end
@@ -865,7 +865,7 @@ M.PrepareAvatarForPreviewAsync = function(self, model)
 end
 
 local function acs_prompt(name, title, body, done)
-	dialog(title, body .. " (rustudio never publishes or buys anything.)", "Create", nil, done)
+	dialog(title, body .. " (HexStudio never publishes or buys anything.)", "Create", nil, done)
 end
 
 M.PromptCreateAvatarAsync = function(self, tokenId, player, desc)

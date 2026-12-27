@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Fast static web server for Rustudio Web (`dist/`).
+ * Fast static web server for HexStudio Web (`dist/`).
  * Serves pre-compressed `.br` (Brotli) / `.gz` (Gzip) assets with proper
  * `Content-Encoding`, `Vary: Accept-Encoding`, MIME types, and immutable
  * caching on content-hashed WASM/JS/asset files.
@@ -716,10 +716,10 @@ function buildAndroidEmbedMeta(req, urlPath, manifest, fallbackApkStat) {
   const rawNotes = typeof manifest?.notes === "string" ? manifest.notes.replace(/\s+/g, " ").trim() : "";
   const notes = rawNotes.length > 180 ? `${rawNotes.slice(0, 179).trimEnd()}…` : rawNotes;
 
-  const title = "Rustudio — Official APK Download";
+  const title = "HexStudio — APK Download";
   const description = notes
-    ? `Direct download for the official signed Rustudio Android APK.\n\nLatest: ${notes}`
-    : "Direct download for the official signed Rustudio Android APK — native Roblox Studio built in Rust for Android.";
+    ? `Direct download for the signed Android APK.\n\nLatest: ${notes}`
+    : "Direct download for the signed Android APK — native Roblox Studio built in Rust for Android.";
 
   const canonicalUrl = `${origin}${urlPath === "/android" || urlPath === "/android/" ? "/android/latest.apk" : urlPath}`;
   const oembedUrl = `${origin}/android/oembed.json`;
@@ -767,7 +767,7 @@ function sendAndroidEmbedHtml(req, res, urlPath, manifest, fallbackApkStat = nul
   <meta name="theme-color" content="#26BDFD" />
   <meta name="description" content="${escapeHtmlAttr(m.description)}" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Rustudio" />
+  <meta property="og:site_name" content="HexStudio" />
   <meta property="og:title" content="${escapeHtmlAttr(m.title)}" />
   <meta property="og:description" content="${escapeHtmlAttr(m.description)}" />
   <meta property="og:url" content="${escapeHtmlAttr(m.canonicalUrl)}" />
@@ -804,7 +804,7 @@ function sendAndroidOembedJson(req, res, manifest) {
     JSON.stringify({
       version: "1.0",
       type: "link",
-      provider_name: "Rustudio",
+      provider_name: "HexStudio",
       provider_url: m.origin,
       author_name: m.authorName,
       author_url: `${m.origin}/android/latest.apk`,
@@ -1020,9 +1020,9 @@ async function sendMobilePage(req, res) {
   const catalog = await buildMobileCatalog();
   const latest = catalog.releases[0];
   const verLabel = latest?.label || "Latest";
-  const title = `Rustudio Mobile — ${verLabel} Downloads (Android & iOS)`;
+  const title = `HexStudio Mobile — ${verLabel} Downloads (Android & iOS)`;
   const description =
-    "Download official signed Rustudio builds for Android (64-bit, 32-bit, x86_64) and iOS / iPadOS (.ipa).";
+    "Download signed builds for Android (64-bit, 32-bit, x86_64) and iOS / iPadOS (.ipa).";
 
   let ogImage = `${origin}/rustudio-512.png`;
   let ogWidth = "512";

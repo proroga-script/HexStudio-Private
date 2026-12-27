@@ -1,4 +1,4 @@
-//! rustudio: a native editor for Roblox place and model files.
+//! HexStudio: a native editor for Roblox place and model files.
 //!
 //! This crate is the studio: the editor (`app::Editor`), its panels and
 //! viewport, the plugin host and plugin API, the toolbox, the self-test and
@@ -177,7 +177,7 @@ use std::path::PathBuf;
 
 #[cfg(not(target_arch = "wasm32"))]
 const USAGE: &str = "\
-rustudio — edit Roblox places (.rbxl/.rbxlx) and models (.rbxm/.rbxmx)
+HexStudio — edit Roblox places (.rbxl/.rbxlx) and models (.rbxm/.rbxmx)
 
 usage: rustudio [FILE] [--demo] [--play] [--screenshot OUT.png] [--self-test OUT.json]
                 [--bench OUT.json [--seconds N]]
@@ -192,7 +192,7 @@ usage: rustudio [FILE] [--demo] [--play] [--screenshot OUT.png] [--self-test OUT
   --play               start Play (F5) right after loading
   --team-create U P    join the live Team Create server for universe U, place P
   --read-only          with --team-create, join in Read-Only safe mode (no outgoing edits)
-  --no-ui              no rustudio UI: the window (exactly --window WxH) shows the
+  --no-ui              no HexStudio UI: the window (exactly --window WxH) shows the
                        3D view alone, no menus, ribbon, Explorer, Properties,
                        Output or status bar (none of them is built). Without
                        --play: the place in Edit state through the edit camera
@@ -210,7 +210,7 @@ usage: rustudio [FILE] [--demo] [--play] [--screenshot OUT.png] [--self-test OUT
   --play-host IP:PORT --play-invite FILE
                        host a private network Play session and create a new invite
   --play-connect IP:PORT --play-invite FILE
-                       join a trusted Rustudio host with its private invite
+                       join a trusted HexStudio host with its private invite
   --play-only          --no-ui --play
   --playtest-only P    open place P straight into Play Solo in one window with
                        only the game view (no editor UI); the run ends on Leave
@@ -262,7 +262,7 @@ usage: rustudio [FILE] [--demo] [--play] [--screenshot OUT.png] [--self-test OUT
   --plugins-dir DIR    load every plugin file in DIR, in Studio's order (.lua, .luau,
                        .rbxm, .rbxmx, each by name)
   --no-plugins         no plugin loads at all (also RUSTUDIO_NO_PLUGINS=1)
-  --addon DIR          load a RusTudio addon directory for this run (repeatable)
+  --addon DIR          load a HexStudio addon directory for this run (repeatable)
   --with-addons        load installed user addons even in harness/deterministic runs
   --no-addons          disable user addons (safe mode; also RUSTUDIO_NO_ADDONS=1)
   --bench-vsync        keep the interactive presentation mode with --bench
@@ -338,9 +338,9 @@ tools (no window; each exits when done):
   --script PLACE PATTERN  print the scripts whose full name contains PATTERN
   --fetch-assets DIR ID…  download public assets by id into DIR
   --install-studio-content  download Studio's built-in content from Roblox's CDN
-  --list-plugins [--json]   the local and installed plugins rustudio would load
+  --list-plugins [--json]   the local and installed plugins HexStudio would load
   --install-plugin ID       Get (free) + download a Creator Store plugin; --update-plugin ID
-  --uninstall-plugin ID     remove an installed plugin from rustudio
+  --uninstall-plugin ID     remove an installed plugin from HexStudio
   --enable-plugin ID / --disable-plugin ID   (cloud_<n>, user_<file>, asset id or file name)
   --sync-plugins            read your installed plugins from Roblox
   --import-studio-plugins [N]  list Studio installs / copy install N's plugins in
@@ -358,7 +358,7 @@ physics (environment):
   RUSTUDIO_SOLVER=studio   Studio's own (legacy) solver: the default when unset
   RUSTUDIO_SOLVER=rapier   the old physics (rapier), as before the switch; use it
                        for a place that uses what the Studio solver does not
-                       cover yet (rustudio names the class once when it sees one)
+                       cover yet (HexStudio names the class once when it sees one)
 ";
 
 /// Test runs (--screenshot / --self-test) re-launch themselves inside a headless
@@ -491,19 +491,19 @@ fn rerun_headless() -> Option<i32> {
     let code = match (inner, status.code()) {
         (Some(0), _) => 0,
         (Some(c), _) if c > 128 => {
-            eprintln!("rustudio: the test run was killed by signal {} (inside the headless gamescope)", c - 128);
+            eprintln!("HexStudio: the test run was killed by signal {} (inside the headless gamescope)", c - 128);
             c
         }
         (Some(c), _) => c,
         (None, Some(_)) => {
             eprintln!(
-                "rustudio: the test run inside the headless gamescope ended without an exit status \
+                "HexStudio: the test run inside the headless gamescope ended without an exit status \
                  (killed from outside, e.g. a pkill of gamescope / gamescopereaper)"
             );
             1
         }
         (None, None) => {
-            eprintln!("rustudio: the headless gamescope was killed by a signal before the test run finished");
+            eprintln!("HexStudio: the headless gamescope was killed by a signal before the test run finished");
             1
         }
     };
@@ -645,7 +645,7 @@ pub fn run() -> eframe::Result<()> {
         std::env::consts::ARCH,
     );
     log::info!(
-        "Rustudio {} ({}) on {}/{}",
+        "HexStudio {} ({}) on {}/{}",
         env!("CARGO_PKG_VERSION"),
         option_env!("RUSTUDIO_GIT_SHA")
             .or(option_env!("RUSTUDIO_GIT"))
@@ -1502,7 +1502,7 @@ pub fn run() -> eframe::Result<()> {
     if layout_store::enabled(&harness) {
         android_bridge::set_orientation(rustudio_core::rustudio_settings::rotation_lock_mode());
     }
-    // RusTudio Addons: built-in themes always load; Desktop user addons auto-load
+    // HexStudio Addons: built-in themes always load; Desktop user addons auto-load
     // only for interactive, non-deterministic runs unless opted in via --addon / --with-addons.
     addons::init(addons::discovery_config_for_harness(&harness, layout_store::enabled(&harness)));
     editor_chrome::load_style();
@@ -1517,10 +1517,10 @@ pub fn run() -> eframe::Result<()> {
         width: 64,
         height: 64,
     };
-    // A playtest window is named for its place; everything else is "rustudio".
+    // A playtest window is named for its place; everything else is "HexStudio".
     let title = match (&open, playtest_only) {
-        (Some(p), true) => p.file_stem().map_or_else(|| "rustudio".to_string(), |s| s.to_string_lossy().into_owned()),
-        _ => "rustudio".to_string(),
+        (Some(p), true) => p.file_stem().map_or_else(|| "HexStudio".to_string(), |s| s.to_string_lossy().into_owned()),
+        _ => "HexStudio".to_string(),
     };
     let mut viewport = egui::ViewportBuilder::default()
         .with_title(title)
@@ -1602,7 +1602,7 @@ pub fn run() -> eframe::Result<()> {
     #[cfg(target_os = "macos")]
     macos::install_open_handler();
     let r = native_loop::run(
-        "rustudio",
+        "HexStudio",
         options,
         Box::new(move |cc: &eframe::CreationContext<'_>| {
             #[cfg(target_os = "macos")]
@@ -1629,6 +1629,6 @@ pub(crate) fn drain_render_thread() {
     let _ = std::panic::catch_unwind(rustudio_render::render_thread::wait);
     let limit = std::time::Duration::from_secs_f32(rustudio_core::mech::GPU_WORKER_EXIT_WAIT_S);
     if !rustudio_render::render_thread::quiesce(limit) {
-        eprintln!("rustudio: a GPU worker was still busy at exit");
+        eprintln!("HexStudio: a GPU worker was still busy at exit");
     }
 }

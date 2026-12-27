@@ -1,6 +1,6 @@
-# Build Rustudio for iPhone and iPad
+# Build HexStudio for iPhone and iPad
 
-From the Rustudio app repository on Linux, run
+From the HexStudio app repository on Linux, run
 
 ```bash
 ./tools/ios/bundle-linux.sh

@@ -346,7 +346,7 @@ final class BrowserPanel {
             }
         } else {
             layout.flags |= LayoutParams.FLAG_NOT_FOCUSABLE;
-            // Don't dismiss Rustudio's own soft keyboard when the user tapped out
+            // Don't dismiss HexStudio's own soft keyboard when the user tapped out
             // of the WebView into an egui text field (e.g. URL bar or script editor).
             if (!isHostImeDesired()) {
                 hideSoftInput();

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""crate_graph.py - rustudio's module import graph and wrong-way reference check.
+"""crate_graph.py - HexStudio's module import graph and wrong-way reference check.
 
 Walks every workspace crate's module tree from its crate root (``src/lib.rs``
 when it exists, otherwise ``src/main.rs``), follows ``#[path]`` attributes the
@@ -1121,7 +1121,7 @@ use crate::StudioApp as Aliases;
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description='rustudio module import graph and wrong-way reference check.')
+        description='HexStudio module import graph and wrong-way reference check.')
     parser.add_argument('--root', metavar='DIR',
                         help='repository root (default: found from the cwd)')
     parser.add_argument('--check', nargs='?', metavar='CRATES', const='',

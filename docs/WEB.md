@@ -1,9 +1,9 @@
-# Rustudio Web
+# HexStudio Web
 
-Rustudio compiles to `wasm32-unknown-unknown` (WebGPU / WebGL2) and runs in desktop and mobile browsers, including iOS Safari and Android Chrome.
+HexStudio compiles to `wasm32-unknown-unknown` (WebGPU / WebGL2) and runs in desktop and mobile browsers, including iOS Safari and Android Chrome.
 
-- **Hosted instance:** <https://web.rustudio.org>
-- **Self-hosted release:** download `rustudio-web.tar.gz` from [GitHub Releases](https://github.com/rustudio-org/rustudio/releases)
+- **Upstream hosted instance:** <https://web.rustudio.org>
+- **Upstream self-hosted release:** download `rustudio-web.tar.gz` from [GitHub Releases](https://github.com/rustudio-org/rustudio/releases)
 
 ## Quick Start (Self-Hosting from Release)
 
@@ -53,7 +53,7 @@ offline use. Cloud saves, sign-in and Team Create require a connection.
 
 ## Sign-in Modes
 
-The Account popover adapts automatically based on where Rustudio Web is hosted:
+The Account popover adapts automatically based on where HexStudio Web is hosted:
 
 | Environment | Sign-in behavior |
 | :--- | :--- |

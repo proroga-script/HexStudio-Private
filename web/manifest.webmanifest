@@ -1,6 +1,6 @@
 {
-  "name": "Rustudio",
-  "short_name": "Rustudio",
+  "name": "HexStudio",
+  "short_name": "HexStudio",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#191a1f",

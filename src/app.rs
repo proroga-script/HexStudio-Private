@@ -1044,7 +1044,7 @@ impl RustudioApp {
         });
         ed.init_native_plugin_suite();
         ed.info(format!(
-            "rustudio {} ready. Reflection database has {} classes.",
+            "HexStudio {} ready. Reflection database has {} classes.",
             env!("CARGO_PKG_VERSION"),
             doc::db().classes.len()
         ));
@@ -4166,12 +4166,12 @@ impl Editor {
     pub fn note_os_clipboard(&self, ctx: &egui::Context) {
         if self.terrain_region_owns_edit() {
             if self.terrain_ed.clipboard.is_some() && self.harness.selftest.is_none() {
-                ctx.copy_text("rustudio: terrain region copied".to_string());
+                ctx.copy_text("HexStudio: terrain region copied".to_string());
             }
             return;
         }
         if !self.clipboard_in_os && self.clipboard.is_some() && self.harness.selftest.is_none() {
-            ctx.copy_text(format!("rustudio: {} object(s) copied", self.game.doc.selection.len()));
+            ctx.copy_text(format!("HexStudio: {} object(s) copied", self.game.doc.selection.len()));
         }
     }
 
@@ -5550,7 +5550,7 @@ impl RustudioApp {
                 }
                 Err(_) => {
                     w.fails += 1;
-                    eprintln!("rustudio: panel window {} could not be shown ({} frames)", w.key, w.fails);
+                    eprintln!("HexStudio: panel window {} could not be shown ({} frames)", w.key, w.fails);
                     ctx.request_repaint();
                     w.fails >= rustudio_core::mech::PANEL_WINDOW_MAX_FAILS
                 }
@@ -8896,12 +8896,12 @@ mod insert_gui_tests {
         );
         let ed = &mut app.ed;
         ed.new_place();
-        assert_eq!(ed.place_caption(""), "Baseplate - Rustudio");
+        assert_eq!(ed.place_caption(""), "Baseplate - HexStudio");
         let ws = ed.game.doc.workspace().unwrap();
         ed.game.doc.insert(ws, InstanceBuilder::new("Part"));
-        assert_eq!(ed.place_caption(""), "• Baseplate - Rustudio");
+        assert_eq!(ed.place_caption(""), "• Baseplate - HexStudio");
         ed.game.doc.mark_saved_at(ed.game.doc.place_revision);
-        assert_eq!(ed.place_caption(""), "Baseplate - Rustudio");
+        assert_eq!(ed.place_caption(""), "Baseplate - HexStudio");
     }
 
     #[test]

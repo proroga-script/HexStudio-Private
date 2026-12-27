@@ -1,6 +1,6 @@
 # Credits: original files used
 
-rustudio is the person's own editor for their Roblox places. Nothing from
+HexStudio is the person's own editor for their Roblox places. Nothing from
 Roblox Studio is copied into this repository or compiled into the program. The
 files below are downloaded from Roblox's own CDN into
 `~/.local/share/rustudio/studio` on first launch and read at run time only,
@@ -17,14 +17,14 @@ elsewhere).
 | `content/fonts/BuilderSans-Regular.otf`, `SourceSansPro-Regular.ttf`, `NotoSans*UI-Regular.ttf`, `NotoNaskhArabicUI-Regular.ttf` | fallback glyphs for GUI text whose font lacks a character (e.g. "▶" in Sarpanch), after the text's own font |
 
 System fonts, read at run time when installed (not part of Studio or
-rustudio): `NotoSansSymbols2-Regular.ttf`, `NotoSansSymbols-Regular.ttf`
+HexStudio): `NotoSansSymbols2-Regular.ttf`, `NotoSansSymbols-Regular.ttf`
 (Noto, SIL OFL) and `DejaVuSans.ttf` (DejaVu, Bitstream Vera licence) under
 `/usr/share/fonts`, as the last fallbacks for symbols in GUI text and the
 editor's own text.
 
 Read straight from the Studio install at run time (read only, never
 copied; found as `RUSTUDIO_STUDIO_DIR`, else the folder the content link
-points into, else the copy rustudio downloads on first run from Roblox's
+points into, else the copy HexStudio downloads on first run from Roblox's
 deployment CDN into `~/.local/share/rustudio/studio` (`crates/rustudio-core/src/studio_content.rs`),
 else `~/.local/share/rustudio/studio`):
 
@@ -41,7 +41,7 @@ else `~/.local/share/rustudio/studio`):
 | `content/fonts/BuilderSans-Regular.otf`, `BuilderSans-Bold.otf` (through the content link) | the editor's own text, as Studio's panels and ribbon use |
 
 Studio's rules and default values (camera speed settings, the fly speed-up
-rule, wheel zoom, snap increments) are written into rustudio's own code; no
+rule, wheel zoom, snap increments) are written into HexStudio's own code; no
 Studio code is copied. Tuning values in `crates/rustudio-core/src/mech.rs`
 (camera speed, wheel step, field of view, snap increments, part defaults,
 theme colours, R15 hip height, resting height, jump apex, fall time, and walk
@@ -50,7 +50,7 @@ speed) are based on observed Studio behaviour and measurements taken by
 
 Downloaded at run time from Roblox's public asset delivery (no login; `docs/MATERIALS.md`) and cached in `~/.cache/rustudio/assets`: the material texture packs Studio uses and their images, the default animations Roblox's Animate scripts ask for, the body part meshes and cages the body files above point at, and any other public asset a place uses. The material tables (pack ids, colours), the HACD collision settings and the
 material texture repeat are matched to Studio; the values are written into
-rustudio's own code.
+HexStudio's own code.
 
 With the person's own Roblox session (`docs/AUTH.md`; signed in only), the same endpoint also gives assets Roblox serves to signed-in accounts: the current dynamic head of the R15 body file (mesh, cage, face), the person's avatar items (clothing, accessories, layered clothing), models a place loads with InsertService, and the person's own places. Those meshes are often Draco-compressed; they are decoded with the `draco-core` crate (Apache-2.0, a Rust reading of Google's Draco format). The self-test's "catalog-assets" step puts on Roblox's catalog item "Hooded Jacket - Gray" (8516620262). The place-upload route `/ide/publish/UploadExistingAsset` is the one Studio uses for publishing (`docs/AUTH.md`).
 
@@ -58,7 +58,7 @@ Other files read at run time, outside the game's folder: an optional local asset
 store (`RUSTUDIO_LOCAL_ASSETS=<folder>` of `<id>[.ext]` files, off by default) and the person's rbxasset
 upload ledger `~/.local/share/rbxasset/ledger.json` with the files it points
 at (FBX model uploads among them, imported in memory). All read only:
-rustudio writes nothing into either.
+HexStudio writes nothing into either.
 
 GUI measurements (top bar inset, text widths) were taken from Studio in
 an offline Studio; Place A' own notes on its uploads (Shared/GunMeshes, GrenadeArt)
@@ -66,17 +66,17 @@ confirmed how Roblox places imported FBX meshes.
 
 ## r-engine, r-object and r-interface
 
-rustudio's parity work uses the Anime-Vanguards projects
+HexStudio's parity work uses the Anime-Vanguards projects
 [r-engine](https://github.com/Anime-Vanguards/r-engine),
 [r-object](https://github.com/Anime-Vanguards/r-object) and
 [r-interface](https://github.com/Anime-Vanguards/r-interface) (each
 © 2026 its authors, GPL-2.0-or-later) as references for Roblox behaviour:
 r-engine's parity probes and their recorded Roblox outputs
-(`tools/parity/`) are what many of rustudio's engine behaviours are checked
+(`tools/parity/`) are what many of HexStudio's engine behaviours are checked
 against. Some code is derived from r-engine and used here under GPL-3.0,
 with a notice at the top of each file:
 
-| rustudio file | Derived from (r-engine) |
+| HexStudio file | Derived from (r-engine) |
 |---|---|
 | `crates/rustudio-engine/src/runtime_json.rs` (JSONEncode number writer, JSONDecode parser and typed objects) | `src/services/json.rs` |
 | `crates/rustudio-physics/src/query_shapes.rs` (wedge/corner-wedge hull and truss ray tests) | `src/world/convex.rs`, `src/world/query.rs` |
@@ -86,7 +86,7 @@ with a notice at the top of each file:
 [rbx_mesh](https://github.com/krakow10/rbx_mesh) by krakow10, MIT or
 Apache-2.0, was the reference for the layouts of the collision data in unions
 and MeshParts (`CSGPHS` versions 3 to 8 and `CSGK` keys) that
-`crates/rustudio-physics/src/csgphs.rs` reads. The reader is rustudio's own;
+`crates/rustudio-physics/src/csgphs.rs` reads. The reader is HexStudio's own;
 no code of rbx_mesh is copied or built in.
 
 ## ReShade FX language
@@ -95,7 +95,7 @@ no code of rbx_mesh is copied or built in.
 language front end is derived from [ReShade](https://github.com/crosire/reshade),
 © 2014 Patrick Mours, BSD-3-Clause, rewritten in Rust: the licence is
 `crates/rustudio-reshade-fx/LICENSE-RESHADE` and each derived file has a
-notice at its top. rustudio does not contain, build or load ReShade, comes
+notice at its top. HexStudio does not contain, build or load ReShade, comes
 with no effect files, and is not affiliated with or endorsed by ReShade.
 
 ## Bundled third-party art
@@ -107,7 +107,7 @@ with no effect files, and is not affiliated with or endorsed by ReShade.
 ## Vendored and patched crates
 
 Under `vendor/`, each with its upstream licence file and a note of what
-rustudio changed and why:
+HexStudio changed and why:
 
 | Crate | Licence | Change |
 |---|---|---|

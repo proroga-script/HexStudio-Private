@@ -1,6 +1,6 @@
 [package]
 name = "rustudio-addons"
-description = "Manifest schema, declarative themes, icon/font/keymap/snippet packs, archive reader and discovery registry for rustudio"
+description = "Manifest schema, declarative themes, icon/font/keymap/snippet packs, archive reader and discovery registry for HexStudio"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

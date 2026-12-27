@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Side-by-side pictures of Studio's chrome and rustudio's (checks/ui).
+"""Side-by-side pictures of Studio's chrome and HexStudio's (checks/ui).
 
 Studio's side is a local reference capture directory (captured from an offline Studio,
 hidden, 1280x891, over its a Studio MCP bridge MCP: the window, each ribbon tab, each
-menu popup, the test drop-down, the account menu, the Explorer). rustudio's
+menu popup, the test drop-down, the account menu, the Explorer). HexStudio's
 side comes from `rustudio PLACE --window 1280x891 --ui-shots DIR`.
 
     python3 tools/ui_compare.py RUSTUDIO_SHOTS_DIR [--props DIR] [--output DIR]
 
-writes checks/ui/side-<name>.png (Studio left, rustudio right) and
+writes checks/ui/side-<name>.png (Studio left, HexStudio right) and
 checks/ui/index.md. --props takes `RUSTUDIO_UI_SHOTS=props rustudio PLACE
 --window 1280x1500 --ui-shots DIR` (the Properties of Studio's reference
 Part, Model, Script, ScreenGui and Lighting; Studio's pages are its panel
@@ -29,7 +29,7 @@ UI = os.path.join(os.path.dirname(os.path.dirname(HERE)), "checks", "ui")
 STUDIO = os.path.join(UI, "studio")
 
 
-def side(a, b, name, label_a="Studio", label_b="rustudio"):
+def side(a, b, name, label_a="Studio", label_b="HexStudio"):
     h = max(a.height, b.height) + 20
     out = Image.new("RGB", (a.width + b.width + 12, h), (60, 60, 60))
     out.paste(a, (0, 20))
@@ -64,7 +64,7 @@ def props_sides(d):
             bottom -= 1
         many = "s" if len(ims) > 1 else ""
         made.append(side(studio, ours.crop((0, 0, ours.width, min(ours.height, bottom + 8))), f"props-{n}",
-                         f"Studio ({len(ims)} page{many}, scrolled)", "rustudio"))
+                         f"Studio ({len(ims)} page{many}, scrolled)", "HexStudio"))
     return made
 
 
@@ -90,7 +90,7 @@ def editor_sides(d):
     spin = rects["edit-slider"]["props.spin"]
     cy = (spin[1] + spin[3]) / 2
     ours = rs("edit-slider").crop((int(panel[0]) - 8, int(cy - 31), int(panel[2]) + 4, int(cy + 14)))
-    made.append(side(st("props-slider"), ours, "props-slider", "Studio (Transparency row picked)", "rustudio (Transparency hovered)"))
+    made.append(side(st("props-slider"), ours, "props-slider", "Studio (Transparency row picked)", "HexStudio (Transparency hovered)"))
     return made
 
 
@@ -132,8 +132,8 @@ def main():
         made.append(side(a, b, n))
     made.append(side(st("window-output"), rs("explorer"), "window"))
     made += extra
-    lines = ["# Studio | rustudio, side by side", "",
-             "Left: an offline Studio (hidden, 1280x891, captured over a Studio MCP bridge). Right: rustudio "
+    lines = ["# Studio | HexStudio, side by side", "",
+             "Left: an offline Studio (hidden, 1280x891, captured over a Studio MCP bridge). Right: HexStudio "
              "(`--ui-shots`, same size, the control place). Made by `tools/ui_compare.py`; the checklist "
              "is app/UI-PARITY.md.", ""]
     for p in made:

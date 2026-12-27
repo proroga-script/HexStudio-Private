@@ -292,7 +292,7 @@ fn handle(req: &Request, out: &mut TcpStream, tx: &Sender<Job>, shared: &Arc<Mut
             out,
             "401 Unauthorized",
             &[("Content-Type", "application/json".into()), ("WWW-Authenticate", "Bearer".into())],
-            br#"{"error":"rustudio MCP: missing or wrong token (Authorization: Bearer <token>; the MCP panel in rustudio's top bar shows it)"}"#,
+            br#"{"error":"HexStudio MCP: missing or wrong token (Authorization: Bearer <token>; the MCP panel in HexStudio's top bar shows it)"}"#,
         );
     }
     if path != "/mcp" && path != "/" {
@@ -346,12 +346,12 @@ fn handle(req: &Request, out: &mut TcpStream, tx: &Sender<Job>, shared: &Arc<Mut
 fn call_editor(tx: &Sender<Job>, shared: &Arc<Mutex<Shared>>, tool: &str, args: J, client: &str) -> ToolResult {
     let (reply, rx) = channel();
     if tx.send(Job { tool: tool.to_string(), args, client: client.to_string(), reply: ReplySink::Channel(reply) }).is_err() {
-        return ToolResult::error("rustudio's MCP server stopped");
+        return ToolResult::error("HexStudio's MCP server stopped");
     }
     if let Some(ctx) = shared.lock().unwrap().ctx.clone() {
         crate::native_loop::wake(&ctx);
     }
-    rx.recv_timeout(CALL_TIMEOUT).unwrap_or_else(|_| ToolResult::error("rustudio didn't answer the call (the window closed, or its frame loop is stuck)"))
+    rx.recv_timeout(CALL_TIMEOUT).unwrap_or_else(|_| ToolResult::error("HexStudio didn't answer the call (the window closed, or its frame loop is stuck)"))
 }
 
 pub struct Reply {
@@ -390,7 +390,7 @@ pub fn handle_message(msg: &J, info: &J, call: &mut dyn FnMut(&str, J) -> ToolRe
             let mut r = ok(json!({
                 "protocolVersion": version,
                 "capabilities": { "tools": { "listChanged": false } },
-                "serverInfo": { "name": "rustudio", "title": "Rustudio", "version": env!("CARGO_PKG_VERSION") },
+                "serverInfo": { "name": "rustudio", "title": "HexStudio", "version": env!("CARGO_PKG_VERSION") },
                 "instructions": instructions(info),
             }));
             r.initialized = Some(client);
@@ -420,7 +420,7 @@ fn instructions(info: &J) -> String {
     #[cfg(target_arch = "wasm32")]
     {
         return format!(
-            "This is an open Rustudio Web browser tab (\"{place}\"): Roblox Studio running in the browser. Tools act on it live: \
+            "This is an open HexStudio Web browser tab (\"{place}\"): Roblox Studio running in the browser. Tools act on it live: \
              the Explorer tree, properties, scripts, Play / Run and Luau in Play DataModels, Output, 3D viewport screenshots, recordings of motion (record_view), \
              MicroProfiler captures, and a live Team Create session when one is open. Paths are GetFullName paths (\"Workspace.Map.Door\"). \
              Use bee_inspect and bee_open for rig animation. Batch poses with bee_edit, measure motion with bee_sample, then bee_seek and screenshot for visual review. Use bee_clip for clip undo, redo and save. Use undo for place edits. On a live Team Create place, writes reach every collaborator; script edits sync \
@@ -430,13 +430,13 @@ fn instructions(info: &J) -> String {
     }
     #[cfg(not(target_arch = "wasm32"))]
     format!(
-        "This is one open Rustudio window (pid {}, \"{place}\"): a native Roblox Studio. Tools act on it live: \
+        "This is one open HexStudio window (pid {}, \"{place}\"): a native Roblox Studio. Tools act on it live: \
          the Explorer tree, properties, scripts and Luau in the edit DataModel, Play / Run and their DataModels, Output, \
          screenshots, recordings of the 3D view in motion (record_view), and a live Team Create session when one is open. Paths are GetFullName paths (\"Workspace.Map.Door\"). \
          Use bee_inspect and bee_open for rig animation. Batch poses with bee_edit, measure motion with bee_sample, then bee_seek and screenshot for visual review. Use bee_clip for clip undo, redo and save. Use undo for place edits. On a live Team Create place, writes reach every collaborator; script edits sync \
          automatically in Live Scripting mode or become drafts to commit (team_create_commit_drafts) when Collaborative \
          Editing is enabled, then team_create_wait. Tool groups the person turned off fail with a \
-         message saying so. session_info lists the other rustudio windows.",
+         message saying so. session_info lists the other HexStudio windows.",
         info.get("pid").and_then(|p| p.as_u64()).unwrap_or(0)
     )
 }
@@ -460,6 +460,7 @@ mod tests {
         let res = r.response.unwrap();
         assert_eq!(res["result"]["protocolVersion"], "2025-03-26");
         assert_eq!(res["result"]["serverInfo"]["name"], "rustudio");
+        assert_eq!(res["result"]["serverInfo"]["title"], "HexStudio");
         assert_eq!(r.initialized.as_deref(), Some("claude-code 2.0"));
         // An unknown version gets the newest.
         let r = rpc(json!({ "jsonrpc": "2.0", "id": 2, "method": "initialize", "params": { "protocolVersion": "1999-01-01" } }));

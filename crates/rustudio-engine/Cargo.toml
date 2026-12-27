@@ -1,6 +1,6 @@
 [package]
 name = "rustudio-engine"
-description = "Luau runtime, API domains, replication, GUI objects, audio and rigs for rustudio"
+description = "Luau runtime, API domains, replication, GUI objects, audio and rigs for HexStudio"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

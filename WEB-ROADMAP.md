@@ -1,4 +1,4 @@
-# Rustudio Web — Architecture & Milestone Roadmap
+# HexStudio Web — Architecture & Milestone Roadmap
 
 > Fork of [`rippelz/rustudio`](https://github.com/rippelz/rustudio) targeting the browser via **Rust → WebAssembly (`wasm32-unknown-unknown`) + WebGPU / WebGL2 + `eframe`/`egui`**, with an optional lightweight backend proxy for Roblox APIs and CORS-restricted assets.
 

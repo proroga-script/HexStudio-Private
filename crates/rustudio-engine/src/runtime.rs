@@ -14098,7 +14098,7 @@ pub fn luau_flags() {
             "LuauCoroutineFinally",
         ] {
             if Lua::set_fflag(f, true).is_err() {
-                eprintln!("rustudio: Luau flag {f} missing");
+                eprintln!("HexStudio: Luau flag {f} missing");
             }
         }
 
@@ -14107,7 +14107,7 @@ pub fn luau_flags() {
             if beta::enabled(f) {
                 for flag in f.luau_flags {
                     if Lua::set_fflag(flag, true).is_err() {
-                        eprintln!("rustudio: Luau flag {flag} missing");
+                        eprintln!("HexStudio: Luau flag {flag} missing");
                     }
                 }
             }
@@ -20783,7 +20783,7 @@ impl Runtime {
         match domains::assets_cloud::scene::create_thread(&self.lua,f) {
             Ok(th) if rustudio_core::bench::lua_prof_on() => rustudio_core::bench::lua_timed(
                 name_key(name),
-                || format!("(rustudio) {name}"),
+                || format!("(HexStudio) {name}"),
                 || resume(&self.lua, &th, args),
             ),
             Ok(th) => resume(&self.lua, &th, args),

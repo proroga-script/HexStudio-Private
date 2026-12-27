@@ -1605,9 +1605,9 @@ private final class RustudioIosBridge: NSObject {
         let path = crashDir.appendingPathComponent("\(stamp)-\(pid).txt")
         let summary = reason.isEmpty ? name : "\(name): \(reason)"
         let body = """
-        rustudio crashed: fatal objc exception: \(summary)
+        HexStudio crashed: fatal objc exception: \(summary)
 
-        rustudio (ios pre-init) crashed: objc exception
+        HexStudio (ios pre-init) crashed: objc exception
         pid \(pid)
 
         NSException: \(name)
@@ -1656,9 +1656,9 @@ private final class RustudioIosBridge: NSObject {
         let fm = FileManager.default
         if let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first {
             try? fm.createDirectory(at: docs, withIntermediateDirectories: true)
-            // iOS Files hides an app's "On My iPhone/iPad > Rustudio" folder while
+            // iOS Files hides an app's "On My iPhone/iPad > HexStudio" folder while
             // `Documents/` is empty. Pre-create user-facing subfolders so the
-            // Rustudio folder appears in Files immediately on first launch.
+            // HexStudio folder appears in Files immediately on first launch.
             for folder in ["Projects", "Screenshots", "Addons", "Plugins", "AutoSaves", "Logs"] {
                 try? fm.createDirectory(
                     at: docs.appendingPathComponent(folder, isDirectory: true),
@@ -3312,7 +3312,7 @@ private final class RustudioIosBridge: NSObject {
     ) {
         let alert = UIAlertController(
             title: title,
-            message: "Save to On My iPhone/iPad > Rustudio, or choose any folder in the Files app.",
+            message: "Save to On My iPhone/iPad > HexStudio, or choose any folder in the Files app.",
             preferredStyle: .alert
         )
         alert.addTextField { tf in
@@ -3353,7 +3353,7 @@ private final class RustudioIosBridge: NSObject {
             completion(stagedPath)
         })
 
-        alert.addAction(UIAlertAction(title: "Save to Rustudio Folder", style: .default) { [weak alert] _ in
+        alert.addAction(UIAlertAction(title: "Save to HexStudio Folder", style: .default) { [weak alert] _ in
             let raw = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let safeName = (raw.isEmpty ? defaultName : raw).replacingOccurrences(of: "/", with: "_")
             guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
@@ -3732,7 +3732,7 @@ public func rustudio_ios_alert(
     _ title: UnsafePointer<CChar>?,
     _ body: UnsafePointer<CChar>?
 ) {
-    let t = title.map { String(cString: $0) } ?? "Rustudio"
+    let t = title.map { String(cString: $0) } ?? "HexStudio"
     let b = body.map { String(cString: $0) } ?? ""
     RustudioIosBridge.shared.presentAlert(title: t, body: b)
 }
@@ -3860,7 +3860,7 @@ private final class DeviceBrowser: NSObject, NetServiceBrowserDelegate, NetServi
         publish()
         guard port != 0 else { return }
         let service = NetService(domain: "local.", type: "_rustudio-join._udp.",
-                                 name: "Rustudio-\(UUID().uuidString)", port: Int32(port))
+                                 name: "HexStudio-\(UUID().uuidString)", port: Int32(port))
         request = service
         service.delegate = self
         service.setTXTRecord(NetService.data(fromTXTRecord: [

@@ -1,6 +1,6 @@
 # Engine gaps (measured)
 
-What real games touch that rustudio doesn't implement, counted by the gap
+What real games touch that HexStudio doesn't implement, counted by the gap
 telemetry (`RUSTUDIO_GAPS=FILE`, crates/rustudio-core/src/telemetry.rs) while playing the
 fidelity corpus: **Place A** (lobby, START GAME, 60 s of a Map 1 match with
 walking and firing), the **demo** scene and the **control** place (Play,
@@ -13,9 +13,9 @@ Gap kinds:
 |---|---|
 | `missing` | a real member the runtime doesn't know (indexing it errors) |
 | `call-unimplemented` | a known method with no implementation behind it |
-| `default-only` | a property Roblox works out at run time (not saved in places) that rustudio only answered with its default |
-| `write-ignored` | such a property written with nothing in rustudio acting on it |
-| `event-unwired` | an event scripts connect to that nothing in rustudio fires (not named by any fire path in the engine's sources, and not fired during the run) |
+| `default-only` | a property Roblox works out at run time (not saved in places) that HexStudio only answered with its default |
+| `write-ignored` | such a property written with nothing in HexStudio acting on it |
+| `event-unwired` | an event scripts connect to that nothing in HexStudio fires (not named by any fire path in the engine's sources, and not fired during the run) |
 
 ## EditableMesh / EditableImage / Content (Place A's skinned guns)
 
@@ -45,7 +45,7 @@ back inside their pcalls and every camo'd gun drew plain grey. Now
   AssetService:CreateSurfaceAppearanceAsync, clones included); each write
   re-uploads into the same GPU / egui texture slot (no growth per frame).
 - **Any stub function**, on its first call, now prints
-  `rustudio: Class.Member is a stub (it does nothing here)` to Output (once
+  `HexStudio: Class.Member is a stub (it does nothing here)` to Output (once
   per member), so a test can't pass on one silently.
 
 The generated mesh follows live edits. The mesh implementation also
@@ -134,7 +134,7 @@ non-Linux quota selection need further comparison.
 
 | Feature | Verified scope and limits |
 |---|---|
-| [Networked Play](../checks/parity/network-play.md) | Native Rustudio hosts and guests support separate-process joins, ReplicatedFirst startup, DataModel.Loaded, avatar readiness through respawn, remotes, live replication, input, scripted teleports, streaming and physics. The private QUIC protocol does not connect to Roblox game servers. |
+| [Networked Play](../checks/parity/network-play.md) | Native HexStudio hosts and guests support separate-process joins, ReplicatedFirst startup, DataModel.Loaded, avatar readiness through respawn, remotes, live replication, input, scripted teleports, streaming and physics. The private QUIC protocol does not connect to Roblox game servers. |
 | [Streaming](../checks/parity/streaming-focus.md) | Additional foci, [queued requests, timeouts and low-memory cancellation](../checks/parity/streaming-requests.md), delivered-region pauses, effective radius limits, connected focus bounds, terrain updates, [held references through eviction and return](../checks/parity/streaming-parked.md), and wasm32 streaming. Velocity and latency buffers, adaptive quotas and Safari pressure remain unverified. |
 | [Physics replay](../checks/parity/rollback-physics.md) | Replay steps predicted physics, Humanoids and supported animation clocks with historical inputs, including speed and fade edits during fixed callbacks. Reconciliation includes implicit defaults on predicted keys. Conveyor and turntable motion survives replay. Nonpredicted colliders use current poses and solver caches are not rewound. |
 | ProximityPrompt | Server checks the sending player and activation distance. Enabled and hold timing follow rollout flags. Line of sight stays client-side. |
@@ -407,14 +407,14 @@ Round 12 fidelity scores (render, settled shots): Place A 49.5, demo 69.3
 (was 64.2), control 68.5 (was 67.8); overall 62.4.
 
 - **Bloom**: done. Studio glows over-bright pixels (Neon) with no
-  BloomEffect in the place; rustudio's bloom pass now runs with BloomEffect's
+  BloomEffect in the place; HexStudio's bloom pass now runs with BloomEffect's
   defaults (Intensity 1, Size 24, Threshold 2) when there isn't one. The
   control shot's halo around the Neon bar matches within ~8 levels.
 - **Shadows**: the sun shadow map's darkness was already within 2 levels of
   Studio (self-test `lighting-day`); in the aligned control frames Studio's
   character shadow is softer and lighter at its edge. Not changed this round.
 - **Glass**: open. A Transparency-0.5 Glass pane is almost invisible in
-  Studio and a visible light-blue pane in rustudio (demo and control); needs
+  Studio and a visible light-blue pane in HexStudio (demo and control); needs
   a Studio calibration scene (transparency steps over light and dark).
 - **Place A chapel brightness** (Soft spot lights) and the **skybox / stud scale**
   remain open.
@@ -433,7 +433,7 @@ Harness determinism fixed on the way (not loosened): Studio spawns the
 character at a random point on the SpawnLocation, so both engines now get a
 prelude that puts it on the centre (demo settled MAE 40 → 21.7; thresholds
 lowered to demo 24, control 25); Place A's menu camera sways on `os.clock()`, so
-rustudio's `os.clock` now counts like Studio's (from the process start) and
+HexStudio's `os.clock` now counts like Studio's (from the process start) and
 the harness passes Studio's reading at Play (`RUSTUDIO_CLOCK_BASE`): Place A
 camera 75 → 100 with the 2° tolerance unchanged.
 
@@ -453,7 +453,7 @@ not implemented.
 1. **Soft spot lights** (render): Studio spreads a SpotLight's light well
    outside its cone in LightingStyle Soft; the Place A chapel's darkness comes mostly from this.
    **ForceField visual**: Studio draws the spawn bubble at 10 s in demo and
-   control; rustudio draws none. Terrain editing from scripts (FillBlock …).
+   control; HexStudio draws none. Terrain editing from scripts (FillBlock …).
 2. ~~PathfindingService:CreatePath / Path:ComputeAsync / GetWaypoints~~
    work on persistent one-stud navigation tiles. Remaining Studio differences
    include corner placement, slope boundaries and rebuild timing. See

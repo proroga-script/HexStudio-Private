@@ -1,6 +1,6 @@
-# Rustudio Web — Cloudflare Worker Proxy (`/__rbx/*`)
+# HexStudio Web — Cloudflare Worker Proxy (`/__rbx/*`)
 
-Lightweight Cloudflare Worker that relays `/__rbx/<host>/<path>` requests to `*.roblox.com` and `*.rbxcdn.com` for Rustudio Web, matching `scripts/serve-web.mjs`.
+Lightweight Cloudflare Worker that relays `/__rbx/<host>/<path>` requests to `*.roblox.com` and `*.rbxcdn.com` for HexStudio Web, matching `scripts/serve-web.mjs`.
 
 - Streams request/response bodies (no buffering in Worker RAM)
 - Never logs or stores `.ROBLOSECURITY` cookies

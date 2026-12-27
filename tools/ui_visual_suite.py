@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Visual regression & before/after test suite for Roblox UI elements in Rustudio.
+"""Visual regression & before/after test suite for Roblox UI elements in HexStudio.
 
 Generates 6 self-contained `.rbxlx` test places covering:
   1. gradients_corners_borders: UIGradient (pixel-space rotation on square & wide

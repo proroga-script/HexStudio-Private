@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Compares terrain_probe.luau's output (FIDTER chunks) from Studio and
-rustudio: ray heightmaps per cell (mean |dh| where both hit, hit/miss
+HexStudio: ray heightmaps per cell (mean |dh| where both hit, hit/miss
 disagreement) and the voxels ReadVoxels gives back after odd Fill calls.
 
     terrain_probe.py [checks/compare/terrain-probe] [--dump CELL]
@@ -29,7 +29,7 @@ def main():
         base = args[0]
     s, r = load(base, "studio"), load(base, "rustudio")
     if not s or not r:
-        print("missing probe output:", "studio" if not s else "rustudio")
+        print("missing probe output:", "studio" if not s else "HexStudio")
         return 1
     out = {"cells": {}, "voxels": {}}
     for name, sc in s["rays"].items():

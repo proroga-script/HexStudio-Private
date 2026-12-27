@@ -2532,10 +2532,10 @@ mod tests {
             })
         };
         ed.run_action("copy");
-        assert_eq!(copied_text(ed).as_deref(), Some("rustudio: terrain region copied"));
+        assert_eq!(copied_text(ed).as_deref(), Some("HexStudio: terrain region copied"));
         ed.select(vec![part]);
         ed.run_action("copy");
-        assert_eq!(copied_text(ed).as_deref(), Some("rustudio: 1 object(s) copied"));
+        assert_eq!(copied_text(ed).as_deref(), Some("HexStudio: 1 object(s) copied"));
     }
 
     #[test]

@@ -12,12 +12,12 @@ import android.os.IBinder;
 import android.util.Log;
 
 /**
- * Low-priority Foreground Service that keeps Rustudio's process out of Android's
+ * Low-priority Foreground Service that keeps HexStudio's process out of Android's
  * Cached App Freezer and protects active editor sessions, unsaved place state,
  * and Team Create connections from aggressive background OOM kills when the user
  * switches to another app (Discord, browser, Files, etc.).
  *
- * Automatically stops when the user swipes Rustudio from Recents
+ * Automatically stops when the user swipes HexStudio from Recents
  * (`onTaskRemoved` + `android:stopWithTask="true"`), taps the notification's
  * Stop action, or closes the Activity cleanly.
  */
@@ -69,7 +69,7 @@ public class KeepAliveService extends Service {
     public void onTaskRemoved(Intent rootIntent) {
         super.onTaskRemoved(rootIntent);
         stopAndCleanup();
-        // User swiped Rustudio away from Recents: terminate the process cleanly
+        // User swiped HexStudio away from Recents: terminate the process cleanly
         // so reopening never attaches to a winit/NativeActivity stuck in
         // onDestroy() (which would render a permanent black screen).
         android.os.Process.killProcess(android.os.Process.myPid());
@@ -115,7 +115,7 @@ public class KeepAliveService extends Service {
             "Active Editor Session",
             NotificationManager.IMPORTANCE_LOW
         );
-        ch.setDescription("Keeps Rustudio alive in the background while you switch apps.");
+        ch.setDescription("Keeps HexStudio alive in the background while you switch apps.");
         ch.setShowBadge(false);
         ch.setSound(null, null);
         ch.enableVibration(false);
@@ -148,7 +148,7 @@ public class KeepAliveService extends Service {
         if (icon != 0) {
             b.setSmallIcon(icon);
         }
-        b.setContentTitle("Rustudio session active")
+        b.setContentTitle("HexStudio session active")
             .setContentText("Keeping your project alive in the background. Tap to return.")
             .setContentIntent(resumePi)
             .setOngoing(true)

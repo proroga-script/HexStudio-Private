@@ -1174,7 +1174,7 @@ impl Audio {
                     match got {
                         Ok(m) => Output::Ready(m),
                         Err(e) => {
-                            eprintln!("rustudio: {e}; sounds will be silent");
+                            eprintln!("HexStudio: {e}; sounds will be silent");
                             self.hold = None;
                             Output::Failed(e)
                         }
@@ -2731,7 +2731,7 @@ fn graph_device() -> Option<&'static Arc<GraphDevice>> {
                     match open_rx.recv_timeout(OPEN_WAIT) {
                         Ok(Ok(())) => true,
                         Ok(Err(e)) => {
-                            eprintln!("rustudio: {e}; Audio* graph will step silently");
+                            eprintln!("HexStudio: {e}; Audio* graph will step silently");
                             false
                         }
                         // Slow device: let graph_demand() fall back to game time until ready.

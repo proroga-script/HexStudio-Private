@@ -1,6 +1,6 @@
 [package]
 name = "rustudio-player"
-description = "Play Roblox places with the rustudio engine"
+description = "Play Roblox places with the HexStudio engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

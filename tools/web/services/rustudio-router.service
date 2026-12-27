@@ -1,5 +1,5 @@
 [Unit]
-Description=Rustudio Cloudflare Tunnel origin router
+Description=HexStudio Cloudflare Tunnel origin router
 After=network.target
 
 [Service]

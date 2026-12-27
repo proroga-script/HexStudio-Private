@@ -6737,7 +6737,7 @@ fn spawn_addon_roblox_http_request(
             status: 401,
             body: Vec::new(),
             headers: HashMap::new(),
-            error: Some("RusTudio is not signed in to a Roblox account".to_string()),
+            error: Some("HexStudio is not signed in to a Roblox account".to_string()),
         });
         return rx;
     };
@@ -7269,7 +7269,7 @@ mod tests {
                     shortcut = "Ctrl+Alt+G",
                     description = "Logs a greeting"
                 }, function()
-                    rustudio.log(helper.make_msg("RusTudio"))
+                    rustudio.log(helper.make_msg("HexStudio"))
                 end)
             end
             function M.deactivate()
@@ -7297,7 +7297,7 @@ mod tests {
         assert!(
             host.addon_logs("test.cmd")
                 .iter()
-                .any(|l| l.message == "Hello, RusTudio")
+                .any(|l| l.message == "Hello, HexStudio")
         );
 
         host.deactivate_addon("test.cmd");

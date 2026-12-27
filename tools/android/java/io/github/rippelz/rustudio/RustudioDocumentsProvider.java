@@ -20,7 +20,7 @@ import java.util.Comparator;
 import java.util.Locale;
 
 /**
- * Exposes Rustudio's user-facing folders (Addons, Plugins, AutoSaves, Logs,
+ * Exposes HexStudio's user-facing folders (Addons, Plugins, AutoSaves, Logs,
  * Screenshots, Exports) directly inside Android's system Files app via the
  * Storage Access Framework (SAF), without fighting Android 11+ Scoped Storage
  * restrictions on {@code Android/data/}.
@@ -111,7 +111,7 @@ public class RustudioDocumentsProvider extends DocumentsProvider {
     }
 
     /**
-     * Maps a local filesystem path inside one of Rustudio's exposed folders to
+     * Maps a local filesystem path inside one of HexStudio's exposed folders to
      * its {@link DocumentsProvider} document ID, or {@code null} if the path
      * lies outside the exposed folders.
      */
@@ -225,7 +225,7 @@ public class RustudioDocumentsProvider extends DocumentsProvider {
         MatrixCursor.RowBuilder row = result.newRow();
         row.add(Root.COLUMN_ROOT_ID, ROOT_ID);
         row.add(Root.COLUMN_DOCUMENT_ID, ROOT_DOCUMENT_ID);
-        row.add(Root.COLUMN_TITLE, "Rustudio");
+        row.add(Root.COLUMN_TITLE, "HexStudio");
         row.add(Root.COLUMN_SUMMARY, "Addons, Plugins, AutoSaves, Logs");
         row.add(Root.COLUMN_MIME_TYPES, "*/*");
         row.add(
@@ -249,7 +249,7 @@ public class RustudioDocumentsProvider extends DocumentsProvider {
             MatrixCursor.RowBuilder row = result.newRow();
             row.add(Document.COLUMN_DOCUMENT_ID, ROOT_DOCUMENT_ID);
             row.add(Document.COLUMN_MIME_TYPE, Document.MIME_TYPE_DIR);
-            row.add(Document.COLUMN_DISPLAY_NAME, "Rustudio");
+            row.add(Document.COLUMN_DISPLAY_NAME, "HexStudio");
             row.add(Document.COLUMN_LAST_MODIFIED, System.currentTimeMillis());
             row.add(Document.COLUMN_FLAGS, 0);
             row.add(Document.COLUMN_SIZE, 0L);
@@ -365,7 +365,7 @@ public class RustudioDocumentsProvider extends DocumentsProvider {
         String displayName
     ) throws FileNotFoundException {
         if (ROOT_DOCUMENT_ID.equals(parentDocumentId)) {
-            throw new FileNotFoundException("Cannot create items directly in Rustudio root");
+            throw new FileNotFoundException("Cannot create items directly in HexStudio root");
         }
         File parent = resolveFile(parentDocumentId);
         if (!parent.isDirectory()) {
@@ -397,7 +397,7 @@ public class RustudioDocumentsProvider extends DocumentsProvider {
     @Override
     public void deleteDocument(String documentId) throws FileNotFoundException {
         if (ROOT_DOCUMENT_ID.equals(documentId) || findSection(documentId) != null) {
-            throw new FileNotFoundException("Cannot delete top-level Rustudio folder: " + documentId);
+            throw new FileNotFoundException("Cannot delete top-level HexStudio folder: " + documentId);
         }
         File target = resolveFile(documentId);
         if (!target.exists()) {
@@ -417,7 +417,7 @@ public class RustudioDocumentsProvider extends DocumentsProvider {
     @Override
     public String renameDocument(String documentId, String displayName) throws FileNotFoundException {
         if (ROOT_DOCUMENT_ID.equals(documentId) || findSection(documentId) != null) {
-            throw new FileNotFoundException("Cannot rename top-level Rustudio folder: " + documentId);
+            throw new FileNotFoundException("Cannot rename top-level HexStudio folder: " + documentId);
         }
         String cleanName = sanitizeName(displayName);
         if (cleanName == null) {

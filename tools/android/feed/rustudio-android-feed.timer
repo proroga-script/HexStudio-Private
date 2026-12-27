@@ -1,5 +1,5 @@
 [Unit]
-Description=Check GitHub for stable Rustudio Android releases every five minutes
+Description=Check GitHub for stable HexStudio Android releases every five minutes
 
 [Timer]
 OnBootSec=2min

@@ -11,7 +11,7 @@ sections were dead).
 ## The decision
 
 - **One credential: the `.ROBLOSECURITY` cookie session.** It is the only thing
-  rustudio uses to identify the signed-in person.
+  HexStudio uses to identify the signed-in person.
 - **OAuth 2.0 / PKCE is removed** (round 10): no client id, no localhost
   callback listener, no token endpoint or refresh tokens, no scopes, no
   `OAuthConfig` / `DEFAULT_SCOPES` / `CALLBACK_PATH`, no OAuth panel or
@@ -90,7 +90,7 @@ forces R15, of scale-aware body parts.
 Roblox rotates `.ROBLOSECURITY` on a cadence of hours to days and announces
 the next value in a `Set-Cookie` reply (`Upcoming .ROBLOSECURITY Cookie
 Format Changes`, DevForum 4328913, 2026-02-03). A client that ignores it
-keeps an outdated value. rustudio follows it: `Session::validate` keeps the
+keeps an outdated value. HexStudio follows it: `Session::validate` keeps the
 rotation the identity call hands out, every other reply is checked
 (`Session::apply_rotation`), the copies `Session::downloader` makes share the
 value, and a rotation is written to the keyring (the active slot, and the
@@ -122,12 +122,12 @@ delivery refuses on authentication, and retries.
 ## CSRF
 
 A state-changing POST is answered `403` with an `x-csrf-token` header;
-rustudio repeats the same request with that value in `X-CSRF-TOKEN` and
+HexStudio repeats the same request with that value in `X-CSRF-TOKEN` and
 keeps the token for the session (`Session::post_csrf`), by Studio's own rule
 : only for methods other than GET, HEAD,
 OPTIONS and TRACE, only when the new token is non-empty and differs from the
 one sent, at most 3 times. Studio also treats `.ROBLOSECURITY`,
-`.RBXIDCHECK` and `.RBXID` as secret cookie names; rustudio
+`.RBXIDCHECK` and `.RBXID` as secret cookie names; HexStudio
 never shows any of them. Verified on every
 self-test run with a POST to `Upload.ashx?assetid=0` (no asset 0 exists, so
 nothing can be written).
@@ -143,7 +143,7 @@ then downloaded once more and compared.
   token is accepted, then the endpoint answers `307` to
   `www.roblox.com/request-error?code=404` (also for `assetid=0`, and with
   `&type=Place`). The legacy upload endpoint no longer takes place uploads.
-- `POST www.roblox.com/ide/publish/UploadExistingAsset?assetId=…&isAppCreation=true` (the route Studio builds, strings `/ide/publish/UploadExistingAsset` and `assetId=%s&isAppCreation=true`): `404 {"errors":[{"code":0,"message":""}]}` for the account's own place as for asset 0. Studio authenticates that call with its own sign-in, not the web cookie, and rustudio doesn't pretend to be Studio.
+- `POST www.roblox.com/ide/publish/UploadExistingAsset?assetId=…&isAppCreation=true` (the route Studio builds, strings `/ide/publish/UploadExistingAsset` and `assetId=%s&isAppCreation=true`): `404 {"errors":[{"code":0,"message":""}]}` for the account's own place as for asset 0. Studio authenticates that call with its own sign-in, not the web cookie, and HexStudio doesn't pretend to be Studio.
 - After both, the place's bytes were identical to before (367 380 bytes):
   nothing was written.
 
@@ -219,7 +219,7 @@ POSTs are "get" calls.
 | `develop.roblox.com/v1/universes/{id}/permissions` | 200 `{canManage, canCloudEdit}` (a live Place A session true/true, Baseplate false/false) |
 | POST `apis.roblox.com/team-create-service/v1/GetCanCollaborate` `{universeId}` | 200 after the CSRF 403: `CanCollaborate`, `Error` ("None", "NotAuthorized"), `HasTenure`, `UserCapabilities` |
 | POST `…/collaboration/hasTenure` | 200 `{HasTenure:false}` for Baseplate |
-| POST `…/collaboration/join` | 403 "RccForbidden: … does not have edit permission" for Baseplate (not used by rustudio) |
+| POST `…/collaboration/join` | 403 "RccForbidden: … does not have edit permission" for Baseplate (not used by HexStudio) |
 | `thumbnails.roblox.com/v1/games/icons?universeIds=…&size=150x150&format=Png` | 200, CDN PNG URLs (fetched without the cookie) |
 | `develop.roblox.com/v1/gametemplates` | 200, Roblox's templates (Baseplate 28220420 / 95206881, by Templates 998796, uncopylocked) |
 
@@ -228,10 +228,10 @@ server-reported errors without changing an experience on Roblox.
 
 ### Seeing your own games
 
-The session is whatever cookie the import file / keyring hold. rustudio
+The session is whatever cookie the import file / keyring hold. HexStudio
 lists the experiences of *that* account: owned ones, its groups' (when the
 role has "Edit group experiences"), and ones it collaborates on. To see a
-main account's games either sign rustudio in with that account's cookie, or
+main account's games either sign HexStudio in with that account's cookie, or
 keep the alt and add it as a collaborator (Shared with Me; edit permission
 for saving) or give its group role "Edit group experiences".
 
@@ -247,7 +247,7 @@ for saving) or give its group role "Edit group experiences".
   observe. `~/.local/share/rustudio/studio` is an offline mock that never talks
   to Roblox, so it cannot show a Team Create handshake. A real client has to
   be installed first, then the session captured.
-- rustudio already has the supporting pieces — the rbxl DOM (`crates/rustudio-core/src/doc.rs`)
+- HexStudio already has the supporting pieces — the rbxl DOM (`crates/rustudio-core/src/doc.rs`)
   and server-to-client replication (`crates/rustudio-engine/src/replicate.rs`) — so this is
   protocol and session-lifecycle work, not a rewrite.
 
@@ -259,7 +259,7 @@ and set aside: a username/password POST to `auth.roblox.com/v2/login` meets
 Roblox's risk checks flag that request shape. If an in-app login is added
 later, it should be a real browser view (WebKitGTK at `roblox.com/login`)
 where the person types their own password and answers their own
-challenges, with rustudio reading `.ROBLOSECURITY` from that view's cookie
+challenges, with HexStudio reading `.ROBLOSECURITY` from that view's cookie
 store.
 
 ## Sequencing

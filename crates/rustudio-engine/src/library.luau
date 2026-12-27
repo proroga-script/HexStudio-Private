@@ -27,7 +27,7 @@ ypcall = pcall
 Spawn = spawn
 Delay = delay
 ElapsedTime = elapsedTime
-function version() return "0.2.0 (rustudio)" end
+function version() return "0.2.0 (HexStudio)" end
 -- A plugin's thread (identity 5) also prints its asset id: -2 for a local
 -- plugin (measured in Studio 0.747).
 local rs_plugin_asset = __rs_plugin_asset

@@ -309,7 +309,7 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y brotli
           curl -fsSL https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz | tar -xz -C /usr/local/bin
-      - name: Build Rustudio Web (wasm32)
+      - name: Build HexStudio Web (wasm32)
         run: WASI_SDK_PATH="$HOME/.local/wasi-sdk" trunk build --release
       - name: Package rustudio-web.tar.gz
         run: tools/web/package.sh dist dist/rustudio-web.tar.gz
@@ -355,7 +355,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            echo "::error::No release exists for $GITHUB_REF_NAME. The maintainer drafts it first (gh release create $GITHUB_REF_NAME --draft --title \"rustudio $GITHUB_REF_NAME\" --notes-file NOTES.md), then this job is re-run."
+            echo "::error::No release exists for $GITHUB_REF_NAME. The maintainer drafts it first (gh release create $GITHUB_REF_NAME --draft --title \"HexStudio $GITHUB_REF_NAME\" --notes-file NOTES.md), then this job is re-run."
             exit 1
           fi
           gh release upload "$GITHUB_REF_NAME" dist/* --clobber

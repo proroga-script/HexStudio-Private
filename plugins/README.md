@@ -1,6 +1,6 @@
-# Rustudio Built-in Plugin Suite (`plugins/`)
+# HexStudio Built-in Plugin Suite (`plugins/`)
 
-Drop lightweight Luau/Vide built-in plugins here to run them directly inside Rustudio's `PluginHost` (at `BuiltInPlugin` security level, zero React-Lua / DeveloperFramework overhead).
+Drop lightweight Luau/Vide built-in plugins here to run them directly inside HexStudio's `PluginHost` (at `BuiltInPlugin` security level, zero React-Lua / DeveloperFramework overhead).
 
 ## Folder layout
 

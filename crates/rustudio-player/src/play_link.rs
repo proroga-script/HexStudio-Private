@@ -835,9 +835,9 @@ async fn rejection(conn: &quinn::Connection) -> String {
         quinn::ConnectionError::ApplicationClosed(close) => close.error_code.into_inner(),
         e => return format!("connection lost while joining: {e}"),
     };
-    const SAME_VERSION: &str = "use the same version of Rustudio on both computers";
+    const SAME_VERSION: &str = "use the same version of HexStudio on both computers";
     match u32::try_from(code) {
-        Ok(CLOSE_WRONG_VERSION) => format!("the host runs a different version of Rustudio: {SAME_VERSION}"),
+        Ok(CLOSE_WRONG_VERSION) => format!("the host runs a different version of HexStudio: {SAME_VERSION}"),
         Ok(CLOSE_AUTH_FAILED) => {
             format!("the host turned this player away, probably because it runs a different version: {SAME_VERSION}")
         }
@@ -1701,7 +1701,7 @@ mod tests {
         for magic in [*b"RPL2", *b"RPL3", *b"RPL4", *b"RPL9"] {
             let err = Link::connect_speaking(magic, listener.addr(), &listener.invite(), Duration::from_secs(5));
             let err = err.unwrap_err();
-            assert!(err.contains("the host runs a different version of Rustudio"), "{err}");
+            assert!(err.contains("the host runs a different version of HexStudio"), "{err}");
             assert!(listener.take_wrong_version());
             assert!(!listener.take_wrong_version(), "told once");
         }

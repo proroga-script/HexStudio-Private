@@ -123,7 +123,7 @@ def main():
     base = sys.argv[1] if len(sys.argv) > 1 else os.path.join(fidelity.CHECKS, "movement-r15")
     m = compare(fidelity.parse_log(os.path.join(base, "studio", "output.log")),
                 fidelity.parse_log(os.path.join(base, "rustudio", "output.log")))
-    print(f"movement {m['score']}  (only Studio: {m['only_studio']}, only rustudio: {m['only_rustudio']})")
+    print(f"movement {m['score']}  (only Studio: {m['only_studio']}, only HexStudio: {m['only_rustudio']})")
     for name, v in sorted(m["segments"].items(), key=lambda kv: kv[1]["score"]):
         print(f"{name:15s} {v['score']:5.1f}  pos {v['pos_err']:6.2f}  vel {v['vel_err']:6.2f}  yaw {v['yaw_err']:5.2f}  "
               f"state {v['state_same']:4.2f}  floor {v['floor_same']:4.2f}  end S {v['end_studio']} R {v['end_rustudio']}")

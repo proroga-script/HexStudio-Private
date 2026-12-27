@@ -88,7 +88,7 @@ pub fn use_store_checks() {
                     .and_then(|g| g.prompts.first().map(|p| format!("{} ({:?})", p.plugin_id, p.ask)))
                     .unwrap_or_default();
                 let note = format!(
-                    "rustudio: a plugin permission prompt nobody can answer in this run (--no-ui): {what} refused for this run (--action plugin-prompt:allow@S answers it)"
+                    "HexStudio: a plugin permission prompt nobody can answer in this run (--no-ui): {what} refused for this run (--action plugin-prompt:allow@S answers it)"
                 );
                 let mut n = NOTES.lock().unwrap_or_else(|e| e.into_inner());
                 if !n.contains(&note) {

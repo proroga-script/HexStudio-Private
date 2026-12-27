@@ -206,7 +206,7 @@ pub struct Def {
 
 /// The first page is also the default for a new dialog.
 pub const RUSTUDIO_PAGE: usize = 0;
-pub const PAGES: &[&str] = &["rustudio", "Studio", "Selection", "Script Editor", "Diagnostics", "Network", "Physics", "Rendering"];
+pub const PAGES: &[&str] = &["HexStudio", "Studio", "Selection", "Script Editor", "Diagnostics", "Network", "Physics", "Rendering"];
 
 
 #[derive(Clone, Debug, PartialEq)]
@@ -364,7 +364,7 @@ fn load_into(s: &mut Store, f: &std::path::Path) {
     let map: serde_json::Map<String, serde_json::Value> = match serde_json::from_str(&text) {
         Ok(m) => m,
         Err(e) => {
-            eprintln!("rustudio: ignoring {}: {e}", f.display());
+            eprintln!("HexStudio: ignoring {}: {e}", f.display());
             return;
         }
     };
@@ -821,7 +821,7 @@ pub fn live(prop: &str) -> Option<i64> {
 }
 
 pub fn version() -> String {
-    format!("{} (rustudio)", env!("CARGO_PKG_VERSION"))
+    format!("{} (HexStudio)", env!("CARGO_PKG_VERSION"))
 }
 
 /// What a row shows in its value column.
@@ -1003,7 +1003,10 @@ impl Dialog {
         self.search = query.to_string();
         let (page, scroll) = page.split_once('/').unwrap_or((page, ""));
         self.scroll_to = scroll.parse().ok();
-        if let Some(i) = PAGES.iter().position(|p| p.eq_ignore_ascii_case(page)) {
+        // Existing studio_settings: actions may still use the original page name.
+        if page.eq_ignore_ascii_case("rustudio") {
+            self.page = RUSTUDIO_PAGE;
+        } else if let Some(i) = PAGES.iter().position(|p| p.eq_ignore_ascii_case(page)) {
             self.page = i;
         }
     }
@@ -1031,7 +1034,7 @@ impl Dialog {
             || (o.key == "rotation_lock" && "screen orientation".contains(&q))
             || o.cat.to_lowercase().contains(&q)
             || o.label.to_lowercase().contains(&q)
-            || PAGES[RUSTUDIO_PAGE].contains(&q)
+            || PAGES[RUSTUDIO_PAGE].to_lowercase().contains(&q)
     }
 
     pub fn ui(&mut self, ctx: &egui::Context) {
@@ -1273,7 +1276,7 @@ impl Dialog {
     }
 
     fn row(&mut self, ui: &mut egui::Ui, i: usize, w: f32, col: f32, effective: Option<Color32>) {
-        const NO_EFFECT_TIP: &str = "No effect in rustudio yet (scripts can still read it through settings())";
+        const NO_EFFECT_TIP: &str = "No effect in HexStudio yet (scripts can still read it through settings())";
         let d = &DEFS[i];
         let no_effect = !has_effect(d);
         let (r, resp) = ui.allocate_exact_size(Vec2::new(w, ROW_H), Sense::click());
@@ -1301,13 +1304,13 @@ impl Dialog {
         if label_elided && no_effect {
             resp.on_hover_text(format!("{}\n\n{NO_EFFECT_TIP}", d.label));
         } else if label_elided && restart {
-            resp.on_hover_text(format!("{}\n\nTakes effect after restarting rustudio.", d.label));
+            resp.on_hover_text(format!("{}\n\nTakes effect after restarting HexStudio.", d.label));
         } else if label_elided {
             resp.on_hover_text(d.label);
         } else if no_effect {
             resp.on_hover_text(NO_EFFECT_TIP);
         } else if restart {
-            resp.on_hover_text("Takes effect after restarting rustudio.");
+            resp.on_hover_text("Takes effect after restarting HexStudio.");
         }
         let (mut v, modified) = {
             let s = store().read().unwrap();
@@ -1500,7 +1503,7 @@ impl Dialog {
     }
 }
 
-// ------------------------------------------------------------------ the rustudio page
+// ------------------------------------------------------------------ the HexStudio page
 
 const DESC_FONT: f32 = 11.0;
 
@@ -2447,7 +2450,7 @@ fn enum_from_lua(v: &mlua::Value, en: &str, items: &[(&str, u32, &str)]) -> Opti
 #[cfg(test)]
 mod tests {
     #[test]
-    fn rustudio_opens_first_and_search_can_hide_it() {
+    fn hexstudio_opens_first_and_search_can_hide_it() {
         let mut dialog = Dialog { open: true, fill: true, ..Default::default() };
         let ctx = egui::Context::default();
         rustudio_engine::ti::install(&ctx);
@@ -2456,16 +2459,21 @@ mod tests {
             out.textures_delta.clear();
         };
         draw(&mut dialog);
-        assert_eq!(PAGES[dialog.page], "rustudio");
+        assert_eq!(PAGES[dialog.page], "HexStudio");
         let first = dialog.hit(Hit::Page(RUSTUDIO_PAGE)).unwrap();
         let studio = PAGES.iter().position(|&p| p == "Studio").unwrap();
         assert!(first.bottom() < dialog.hit(Hit::Page(studio)).unwrap().top());
+        dialog.search = "hExStuDio".into();
+        draw(&mut dialog);
+        assert!(dialog.hit(Hit::Page(RUSTUDIO_PAGE)).is_some());
         dialog.search = "Scroll Towards Cursor Position".into();
         draw(&mut dialog);
         assert!(dialog.hit(Hit::Page(RUSTUDIO_PAGE)).is_none());
         assert_eq!(dialog.page, studio);
         dialog.open_at("Script Editor", false);
         assert_eq!(PAGES[dialog.page], "Script Editor");
+        dialog.open_at("rustudio", false);
+        assert_eq!(PAGES[dialog.page], "HexStudio");
     }
 
     #[test]

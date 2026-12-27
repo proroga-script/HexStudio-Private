@@ -39,7 +39,9 @@ pub(super) struct Computer {
 
 impl Computer {
     pub fn display_name(&self) -> &str {
-        let name = self.name.strip_prefix("Rustudio - ").unwrap_or(&self.name);
+        let name = self.name.strip_prefix("HexStudio - ")
+            .or_else(|| self.name.strip_prefix("Rustudio - "))
+            .unwrap_or(&self.name);
         name.strip_suffix(&format!(" ({})", self.addr.port()))
             .unwrap_or(name)
     }
@@ -270,7 +272,7 @@ mod platform {
             this.events = Some(this.daemon.browse(JOIN).map_err(|e| e.to_string())?);
             let name = advertised_name();
             let port = listener.addr().port();
-            let label = format!("Rustudio - {name} ({port})");
+            let label = format!("HexStudio - {name} ({port})");
             let service = ServiceInfo::new(
                 TYPE,
                 &label,
@@ -292,7 +294,7 @@ mod platform {
             let tag = &invite[..invite.len().min(8)];
             let service = ServiceInfo::new(
                 JOIN,
-                &format!("Rustudio-{port}-{tag}"),
+                &format!("HexStudio-{port}-{tag}"),
                 &format!("device-{port}-{tag}.local."),
                 "",
                 port,

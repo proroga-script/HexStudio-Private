@@ -1,5 +1,5 @@
 [Unit]
-Description=Rustudio MCP relay and OAuth server
+Description=HexStudio MCP relay and OAuth server
 After=network.target
 
 [Service]

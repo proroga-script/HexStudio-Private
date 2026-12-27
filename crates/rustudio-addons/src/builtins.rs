@@ -21,7 +21,7 @@ const MODERN_COLOR_PICKER_MANIFEST: &str = r#"schema = 1
 id = "rustudio.modern-color-picker"
 name = "Modern Color Picker"
 version = "1.0.0"
-author = "RusTudio"
+author = "HexStudio"
 description = "Replaces the classic Select Color dialog with a sleek, theme-aware color picker featuring a smooth 2D Saturation/Value picker, Hue rainbow slider, Before/After swatch comparison, Hex and RGB/HSV scrubbing, and saved color swatches."
 min_rustudio = "0.8.0"
 platforms = ["desktop", "web"]
@@ -633,7 +633,7 @@ mod tests {
         assert_eq!(addon.manifest.id, "rustudio.enhanced-forcefield");
         assert_eq!(addon.manifest.name, "Enhanced ForceField");
         assert_eq!(addon.manifest.version, "1.0.0");
-        assert_eq!(addon.manifest.author, "RusTudio");
+        assert_eq!(addon.manifest.author, "HexStudio");
         assert!(!addon.default_enabled, "Enhanced ForceField must be disabled by default");
         assert!(addon.manifest.contributes.has_any());
         assert_eq!(
@@ -657,7 +657,7 @@ mod tests {
         assert_eq!(addon.manifest.id, "rustudio.modern-color-picker");
         assert_eq!(addon.manifest.name, "Modern Color Picker");
         assert_eq!(addon.manifest.version, "1.0.0");
-        assert_eq!(addon.manifest.author, "RusTudio");
+        assert_eq!(addon.manifest.author, "HexStudio");
         assert!(
             !addon.default_enabled,
             "Modern Color Picker must be disabled by default"

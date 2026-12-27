@@ -1,4 +1,4 @@
-// Opt-in, read-only fallback for a previously downloaded Rustudio editor.
+// Opt-in, read-only fallback for a previously downloaded HexStudio editor.
 // Only the static editor and boot pack belong here. Account, asset, place,
 // session, and proxy traffic must continue to use their ordinary transports.
 const root = new URL(self.registration.scope);
@@ -90,7 +90,7 @@ async function matchSaved(key) {
 async function fallback(key) {
   const response = await matchSaved(key);
   if (response) return response;
-  throw new Error("No saved Rustudio editor");
+  throw new Error("No saved HexStudio editor");
 }
 
 function isValidNetworkResponse(key, response) {

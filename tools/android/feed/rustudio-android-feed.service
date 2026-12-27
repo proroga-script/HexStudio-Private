@@ -1,5 +1,5 @@
 [Unit]
-Description=Verify stable Rustudio Android releases and update the public manifest
+Description=Verify stable HexStudio Android releases and update the public manifest
 After=network-online.target
 Wants=network-online.target
 

@@ -125,14 +125,14 @@ pub(super) fn parallel(lua: &Lua) -> bool {
 }
 
 pub(crate) fn require_serial(lua: &Lua) -> mlua::Result<()> {
-    if parallel(lua) { return Err(rt_err("rustudio: DataModel write requires the serial Actor phase")); }
+    if parallel(lua) { return Err(rt_err("HexStudio: DataModel write requires the serial Actor phase")); }
     Ok(())
 }
 
 pub(super) fn check_method(lua: &Lua, class: &str, name: &str) -> mlua::Result<()> {
     if parallel(lua) && !rustudio_core::api::get()
         .and_then(|api| api.lookup(class, name)).is_some_and(|(_, m)| m.thread_safety == rustudio_core::api::ThreadSafety::Safe) {
-        return Err(rt_err(format!("rustudio: {class}.{name} requires the serial Actor phase")));
+        return Err(rt_err(format!("HexStudio: {class}.{name} requires the serial Actor phase")));
     }
     Ok(())
 }
@@ -140,7 +140,7 @@ pub(super) fn check_method(lua: &Lua, class: &str, name: &str) -> mlua::Result<(
 pub(super) fn check_read(lua: &Lua, class: &str, name: &str) -> mlua::Result<()> {
     if parallel(lua) && rustudio_core::api::get().and_then(|api| api.lookup(class, name))
         .is_some_and(|(_, m)| m.kind == rustudio_core::api::Kind::Property && m.thread_safety == rustudio_core::api::ThreadSafety::Unsafe) {
-        return Err(rt_err(format!("rustudio: reading {class}.{name} requires the serial Actor phase")));
+        return Err(rt_err(format!("HexStudio: reading {class}.{name} requires the serial Actor phase")));
     }
     Ok(())
 }

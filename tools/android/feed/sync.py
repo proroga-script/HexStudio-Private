@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish complete, signed stable GitHub releases to Rustudio's Android updater."""
+"""Publish complete, signed stable GitHub releases to HexStudio's Android updater."""
 
 import argparse
 import hashlib
@@ -92,7 +92,7 @@ def sync(path, release):
     first_line = body.splitlines()[0] if body else ""
     notes = first_line.strip("# \t\r").replace("**", "")
     if not notes or len(notes) > 300:
-        notes = f"Rustudio {number} is available for Android."
+        notes = f"Upstream Android release {number} is available."
     updated = dict(version=number, version_code=codes.pop(), published_at=release["published_at"],
                    notes=notes, page=f"{BASE}/tag/{tag}", apks=apks)
     with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".feed-", delete=False) as tmp:

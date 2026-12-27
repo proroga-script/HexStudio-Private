@@ -13,7 +13,7 @@ if ($Interactive -and !$Uninstall) {
     Add-Type -AssemblyName System.Drawing
     [System.Windows.Forms.Application]::EnableVisualStyles()
     $form = New-Object System.Windows.Forms.Form
-    $form.Text = 'Install rustudio'
+    $form.Text = 'Install HexStudio'
     $form.ClientSize = New-Object System.Drawing.Size(560, 230)
     $form.StartPosition = 'CenterScreen'
     $form.FormBorderStyle = 'FixedDialog'
@@ -22,7 +22,7 @@ if ($Interactive -and !$Uninstall) {
     $form.AutoScaleMode = 'Font'
 
     $heading = New-Object System.Windows.Forms.Label
-    $heading.Text = 'Choose where to install rustudio for your account.'
+    $heading.Text = 'Choose where to install HexStudio for your account.'
     $heading.SetBounds(20, 20, 520, 25)
     $label = New-Object System.Windows.Forms.Label
     $label.Text = 'Installation folder'
@@ -35,7 +35,7 @@ if ($Interactive -and !$Uninstall) {
     $browse.SetBounds(450, 78, 90, 28)
     $browse.Add_Click({
         $picker = New-Object System.Windows.Forms.FolderBrowserDialog
-        $picker.Description = 'Choose the rustudio installation folder'
+        $picker.Description = 'Choose the HexStudio installation folder'
         $picker.SelectedPath = $folder.Text
         try {
             if ($picker.ShowDialog($form) -eq 'OK') { $folder.Text = $picker.SelectedPath }
@@ -50,7 +50,7 @@ if ($Interactive -and !$Uninstall) {
     $install.SetBounds(340, 180, 95, 30)
     $install.Add_Click({
         if ($folder.Text -notmatch '^(?:[A-Za-z]:[\\/]|\\\\[^\\]+\\[^\\]+)') {
-            [void][System.Windows.Forms.MessageBox]::Show($form, 'Choose an absolute installation path.', 'Install rustudio')
+            [void][System.Windows.Forms.MessageBox]::Show($form, 'Choose an absolute installation path.', 'Install HexStudio')
             return
         }
         $form.DialogResult = 'OK'
@@ -73,13 +73,13 @@ if ($Interactive -and !$Uninstall) {
 trap {
     if ($Interactive) {
         [void][System.Windows.Forms.MessageBox]::Show(
-            "Installation failed: $($_.Exception.Message)`nClose rustudio before upgrading and choose a writable folder.",
-            'Install rustudio', 'OK', 'Error')
+            "Installation failed: $($_.Exception.Message)`nClose HexStudio before upgrading and choose a writable folder.",
+            'Install HexStudio', 'OK', 'Error')
     }
     break
 }
 $Prefix = [IO.Path]::GetFullPath($Prefix)
-$shortcutPath = Join-Path $ProgramsDirectory 'rustudio.lnk'
+$shortcutPath = Join-Path $ProgramsDirectory 'HexStudio.lnk'
 $files = @('rustudio.exe', 'api-dump.json', 'LICENSE', 'README.md', 'install.ps1', 'uninstall.cmd')
 $exe = Join-Path $Prefix 'rustudio.exe'
 # Fail before copying if the installed executable is still running.
@@ -87,13 +87,18 @@ if (Test-Path $exe) {
     $stream = [IO.File]::Open($exe, 'Open', 'ReadWrite', 'None')
     $stream.Dispose()
 }
-if ($Uninstall) {
-    if (Test-Path $shortcutPath) {
+function Remove-OwnedShortcut([string]$Path) {
+    if (Test-Path -LiteralPath $Path) {
         $shell = New-Object -ComObject WScript.Shell
-        if ($shell.CreateShortcut($shortcutPath).TargetPath -eq $exe) {
-            Remove-Item -LiteralPath $shortcutPath
+        if ($shell.CreateShortcut($Path).TargetPath -eq $exe) {
+            Remove-Item -LiteralPath $Path
         }
     }
+}
+$legacyShortcut = Join-Path $ProgramsDirectory 'rustudio.lnk'
+if ($Uninstall) {
+    Remove-OwnedShortcut $shortcutPath
+    Remove-OwnedShortcut $legacyShortcut
     foreach ($file in $files + @('LICENSE-MIT', 'LICENSE-APACHE')) {
         $path = Join-Path $Prefix $file
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
@@ -103,7 +108,7 @@ if ($Uninstall) {
     if ((Test-Path $Prefix) -and @(Get-ChildItem -LiteralPath $Prefix -Force).Count -eq 0) {
         Remove-Item -LiteralPath $Prefix
     }
-    Write-Host 'rustudio uninstalled. Projects, settings and downloaded content were preserved.'
+    Write-Host 'HexStudio uninstalled. Projects, settings and downloaded content were preserved.'
     return
 }
 foreach ($file in $files) {
@@ -134,19 +139,20 @@ if (!$NoShortcut) {
     $shortcut.TargetPath = $exe
     $shortcut.WorkingDirectory = $Prefix
     $shortcut.IconLocation = "$exe,0"
-    $shortcut.Description = 'rustudio'
+    $shortcut.Description = 'HexStudio'
     $shortcut.Save()
+    Remove-OwnedShortcut $legacyShortcut
 }
-$message = "rustudio installed to $Prefix."
+$message = "HexStudio installed to $Prefix."
 if (!$NoShortcut) { $message += ' Launch it from the Start menu.' }
 $system32 = Join-Path $env:SystemRoot 'System32'
 $missingVc = @('vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll') | Where-Object {
     !(Test-Path -LiteralPath (Join-Path $system32 $_))
 }
 if ($missingVc.Count -gt 0) {
-    $message += "`n`nNote: Missing Microsoft Visual C++ Runtime ($($missingVc -join ', ')). If rustudio fails to start, install the Visual C++ 2015-2022 Redistributable (x64): https://aka.ms/vs/17/release/vc_redist.x64.exe"
+    $message += "`n`nNote: Missing Microsoft Visual C++ Runtime ($($missingVc -join ', ')). If HexStudio fails to start, install the Visual C++ 2015-2022 Redistributable (x64): https://aka.ms/vs/17/release/vc_redist.x64.exe"
 }
 Write-Host $message
 if ($Interactive) {
-    [void][System.Windows.Forms.MessageBox]::Show($message, 'rustudio installed', 'OK', 'Information')
+    [void][System.Windows.Forms.MessageBox]::Show($message, 'HexStudio installed', 'OK', 'Information')
 }

@@ -274,6 +274,8 @@ fn main() {
         println!("cargo:rustc-link-arg-tests={stack_arg}");
         winresource::WindowsResource::new()
             .set_icon("assets/icons/rustudio.ico")
+            .set("ProductName", "HexStudio")
+            .set("FileDescription", "HexStudio")
             .compile()
             .expect("compile Windows application icon");
     }

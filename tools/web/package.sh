@@ -61,9 +61,9 @@ EOF
 chmod +x "$PKG/start.sh"
 
 cat >"$PKG/README-WEB.md" <<'EOF'
-# Rustudio Web (Self-Hosted)
+# HexStudio Web (Self-Hosted)
 
-Run Rustudio in any modern desktop or mobile browser.
+Run HexStudio in any modern desktop or mobile browser.
 
 ## Quick Start
 

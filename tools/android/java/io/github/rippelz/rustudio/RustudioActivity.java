@@ -460,7 +460,7 @@ public class RustudioActivity extends NativeActivity {
                         || desc.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML)
                         || desc.hasMimeType("text/*");
                     long sinceSelf = android.os.SystemClock.uptimeMillis() - lastSelfClipboardSetUptimeMs;
-                    boolean recentSelf = sinceSelf >= 0L && sinceSelf < 500L && "Rustudio".equals(desc.getLabel());
+                    boolean recentSelf = sinceSelf >= 0L && sinceSelf < 500L && "HexStudio".equals(desc.getLabel());
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         long ts = desc.getTimestamp();
                         if (ts != lastClipboardTimestamp) {
@@ -2016,7 +2016,7 @@ public class RustudioActivity extends NativeActivity {
             try {
                 ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                 if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText("Rustudio", normalized));
+                    cm.setPrimaryClip(ClipData.newPlainText("HexStudio", normalized));
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         ClipDescription desc = cm.getPrimaryClipDescription();
                         if (desc != null) {
@@ -2085,7 +2085,7 @@ public class RustudioActivity extends NativeActivity {
                 Intent view = new Intent(Intent.ACTION_VIEW, uri);
                 if (isWeb) {
                     // Use Chrome Custom Tabs protocol extras (no AndroidX dependency) so
-                    // Quick Sign-In stays in Rustudio's task stack without backgrounding.
+                    // Quick Sign-In stays in HexStudio's task stack without backgrounding.
                     Bundle extras = new Bundle();
                     extras.putBinder("android.support.customtabs.extra.SESSION", null);
                     view.putExtras(extras);
@@ -2135,7 +2135,7 @@ public class RustudioActivity extends NativeActivity {
         runOnUiThread(() -> {
             try {
                 new AlertDialog.Builder(this)
-                    .setTitle(title != null ? title : "Rustudio")
+                    .setTitle(title != null ? title : "HexStudio")
                     .setMessage(body != null ? body : "")
                     .setPositiveButton("OK", null)
                     .show();
@@ -2914,7 +2914,7 @@ public class RustudioActivity extends NativeActivity {
     }
 
     /**
-     * Opens a Rustudio folder or file in Android's Files app via
+     * Opens a HexStudio folder or file in Android's Files app via
      * {@link RustudioDocumentsProvider}.
      */
     public String openLocalPath(String pathStr) {
@@ -2966,7 +2966,7 @@ public class RustudioActivity extends NativeActivity {
                         return;
                     } catch (Exception second) {
                         Log.w(TAG, "ACTION_VIEW on DocumentsProvider root failed", second);
-                        result[0] = "ERR:Open the Files app and choose Rustudio to browse this folder";
+                        result[0] = "ERR:Open the Files app and choose HexStudio to browse this folder";
                     }
                 } else {
                     Intent viewFile = new Intent(Intent.ACTION_VIEW, docUri);
@@ -2998,7 +2998,7 @@ public class RustudioActivity extends NativeActivity {
     }
 
     /**
-     * Copies a saved PNG screenshot into Android's shared {@code Pictures/Rustudio}
+     * Copies a saved PNG screenshot into Android's shared {@code Pictures/HexStudio}
      * gallery folder via {@link MediaStore} (Android 10+ / API 29+, no storage
      * permission required). Returns the relative gallery path on success or empty
      * string on older APIs / failure.
@@ -3012,7 +3012,7 @@ public class RustudioActivity extends NativeActivity {
             return "";
         }
         ContentResolver resolver = getContentResolver();
-        String relDir = Environment.DIRECTORY_PICTURES + File.separator + "Rustudio";
+        String relDir = Environment.DIRECTORY_PICTURES + File.separator + "HexStudio";
         ContentValues values = new ContentValues();
         values.put(MediaStore.Images.Media.DISPLAY_NAME, src.getName());
         values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
@@ -3040,7 +3040,7 @@ public class RustudioActivity extends NativeActivity {
             ContentValues done = new ContentValues();
             done.put(MediaStore.Images.Media.IS_PENDING, 0);
             resolver.update(itemUri, done, null, null);
-            return "Pictures/Rustudio/" + src.getName();
+            return "Pictures/HexStudio/" + src.getName();
         } catch (Exception e) {
             Log.w(TAG, "saveScreenshotToGallery failed", e);
             if (itemUri != null) {

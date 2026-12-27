@@ -98,7 +98,7 @@ impl Watchdog {
                             "frame stall"
                         };
                         let msg = format!(
-                            "rustudio {kind}: {elapsed_s:.1}s (cpu_spin={cpu_spin_secs}s); last completed stage={stage}; pending={pending}"
+                            "HexStudio {kind}: {elapsed_s:.1}s (cpu_spin={cpu_spin_secs}s); last completed stage={stage}; pending={pending}"
                         );
                         eprintln!("{msg}");
                         log::error!("{msg}");
@@ -106,7 +106,7 @@ impl Watchdog {
                         #[cfg(all(target_os = "linux", target_env = "gnu"))]
                         if in_frame || cpu_spinning {
                             if let Some(path) = linux_stack::sample_main_thread(main_thread) {
-                                let note = format!("rustudio stall backtrace written to {path}");
+                                let note = format!("HexStudio stall backtrace written to {path}");
                                 eprintln!("{note}");
                                 log::error!("{note}");
                             }
@@ -219,7 +219,7 @@ fn dump_waits() {
             .and_then(|(_, rest)| rest.split_whitespace().next())
             .unwrap_or("?");
         let line = format!(
-            "rustudio thread: tid={} name={} state={} wchan={}",
+            "HexStudio thread: tid={} name={} state={} wchan={}",
             task.file_name().to_string_lossy(),
             name.trim(),
             state,
@@ -321,7 +321,7 @@ mod linux_stack {
                 0o644,
             );
             if fd >= 0 {
-                let hdr = b"=== rustudio main-thread stall backtrace ===\n";
+                let hdr = b"=== HexStudio main-thread stall backtrace ===\n";
                 let _ = libc::write(fd, hdr.as_ptr().cast(), hdr.len());
                 if n > 0 {
                     backtrace_symbols_fd(frames.as_ptr(), n, fd);

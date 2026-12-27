@@ -224,7 +224,7 @@ impl ProjectConfig {
             LineEndings::Crlf => "crlf",
         };
         let toml = format!(
-            "# rustudio project settings (Project Settings… writes this file)\n\
+            "# HexStudio project settings (Project Settings… writes this file)\n\
              lua_extension = \"{lua}\"   # auto | luau | lua\n\
              line_endings = \"{le}\"     # keep | lf | crlf\n\
              trash = {}                # deleted instances' files go to the trash (false: deleted)\n\n\

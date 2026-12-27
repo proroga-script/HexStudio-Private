@@ -116,7 +116,7 @@ impl AccountConfig {
                 std::fs::create_dir_all(dir)?;
             }
             let text = format!(
-                "# rustudio account settings. See AUTH.md. The Roblox session itself is\n\
+                "# HexStudio account settings. See AUTH.md. The Roblox session itself is\n\
                  # in the login keyring (service rustudio, user roblox-cookie), never here.\n\n{body}"
             );
             std::fs::write(path, text)?;

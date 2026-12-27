@@ -2917,7 +2917,7 @@ impl Game {
             let reason = if rustudio_core::experience_security::studio_access_to_apis_allowed_for(universe) == Some(false) {
                 "Enable Studio Access to API Services is off in Experience Settings"
             } else {
-                "Studio Settings > rustudio > Use live DataStores or Experience Settings > Security > Enable Studio Access to API Services uses its real data"
+                "Studio Settings > HexStudio > Use live DataStores or Experience Settings > Security > Enable Studio Access to API Services uses its real data"
             };
             self.push_log(
                 rustudio_core::log::Level::Warn,
@@ -6344,9 +6344,9 @@ impl Game {
                 // three ways at once; say which one it is.
                 if meshes == 0 && rustudio_core::default_scripts::studio_dir().is_none() {
                     self.warn(concat!(
-                        "Studio's content isn't installed yet, so this character is rustudio's stand-in: ",
+                        "Studio's content isn't installed yet, so this character is HexStudio's stand-in: ",
                         "no face, no animations, and no camera or movement scripts follow it. ",
-                        "The download that starts with rustudio ends with a \"Studio content … installed\" line above ",
+                        "The download that starts with HexStudio ends with a \"Studio content … installed\" line above ",
                         "(or says what failed); stop and press Play again after it.",
                     ));
                 }

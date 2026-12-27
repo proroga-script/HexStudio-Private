@@ -63,7 +63,7 @@ impl PlayerApp {
         rustudio_engine::mouse_lock::note_window(wayland);
         let mut game = Game::new(rs);
         game.info(format!(
-            "rustudio {} ready. Reflection database has {} classes.",
+            "HexStudio {} ready. Reflection database has {} classes.",
             env!("CARGO_PKG_VERSION"),
             rustudio_core::doc::db().classes.len()
         ));
@@ -670,7 +670,9 @@ pub fn run() -> eframe::Result<()> {
     }
     let options = eframe::NativeOptions {
         renderer: eframe::Renderer::Wgpu,
-        viewport: egui::ViewportBuilder::default().with_inner_size([width as f32, height as f32]),
+        viewport: egui::ViewportBuilder::default()
+            .with_title("HexStudio Player")
+            .with_inner_size([width as f32, height as f32]),
         wgpu_options,
         ..Default::default()
     };
@@ -697,7 +699,7 @@ fn drain_render_thread() {
     let _ = std::panic::catch_unwind(rustudio_render::render_thread::wait);
     let limit = std::time::Duration::from_secs_f32(rustudio_core::mech::GPU_WORKER_EXIT_WAIT_S);
     if !rustudio_render::render_thread::quiesce(limit) {
-        eprintln!("rustudio: a GPU worker was still busy at exit");
+        eprintln!("HexStudio: a GPU worker was still busy at exit");
     }
 }
 

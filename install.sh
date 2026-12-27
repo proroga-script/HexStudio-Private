@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install rustudio for the current user on Linux: uses a bundled binary or builds,
+# Install HexStudio for the current user on Linux: uses a bundled binary or builds,
 # then adds it to your PATH, your app launcher and your icon theme.
 #
 #   ./install.sh                    install bundle (or build source) into ~/.local
@@ -76,7 +76,7 @@ if [ "$uninstall" = 1 ]; then
     for s in $sizes; do rm -f "$icondir/${s}x${s}/apps/rustudio.png"; done
     rm -f "$icondir/scalable/apps/rustudio.svg"
     refresh
-    echo "rustudio uninstalled from $prefix"
+    echo "HexStudio uninstalled from $prefix"
     exit 0
 fi
 
@@ -123,7 +123,7 @@ fi
 
 cat > "$bindir/rustudio" <<EOF
 #!/bin/sh
-# Installed by rustudio's install.sh; ./install.sh --uninstall removes it.
+# Installed by HexStudio's install.sh; ./install.sh --uninstall removes it.
 : "\${RUSTUDIO_API_DUMP:=$libdir/api-dump.json}"
 : "\${RUSTUDIO_SUITE_PLUGINS_DIR:=$libdir/plugins}"
 export RUSTUDIO_API_DUMP RUSTUDIO_SUITE_PLUGINS_DIR
@@ -148,7 +148,7 @@ chmod 644 "$appdir/rustudio.desktop"
 
 refresh
 
-echo "rustudio installed to $prefix"
+echo "HexStudio installed to $prefix"
 case ":$PATH:" in
     *":$bindir:"*) echo "run it from your app launcher, or type: rustudio" ;;
     *) echo "run it from your app launcher, or add $bindir to your PATH to type: rustudio" ;;

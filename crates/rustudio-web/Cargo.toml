@@ -1,6 +1,6 @@
 [package]
 name = "rustudio-web"
-description = "Browser entry point for Rustudio (WASM + WebGPU/WebGL2 + eframe/egui)"
+description = "Browser entry point for HexStudio (WASM + WebGPU/WebGL2 + eframe/egui)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
