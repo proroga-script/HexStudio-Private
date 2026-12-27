@@ -1473,7 +1473,7 @@ async fn receive_lane(
                 &tx,
                 &cancel,
                 LiveEvent::Notice(format!(
-                    "skipped a live update rustudio can't read yet (item {}); the session continues, but a change from a collaborator may be missing",
+                    "skipped a live update HexStudio can't read yet (item {}); the session continues, but a change from a collaborator may be missing",
                     kinds.join(", ")
                 )),
             )

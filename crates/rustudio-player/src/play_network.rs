@@ -1385,7 +1385,7 @@ impl Network {
         }
         if wrong_version {
             game.warn(
-                "A player could not join: their Rustudio is a different version from this one. \
+                "A player could not join: their HexStudio is a different version from this one. \
                  Use the same version on both computers.",
             );
         }

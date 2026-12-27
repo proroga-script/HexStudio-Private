@@ -1,6 +1,6 @@
 [package]
 name = "rustudio-fonts"
-description = "The fonts and icons built into rustudio"
+description = "The fonts and icons built into HexStudio"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

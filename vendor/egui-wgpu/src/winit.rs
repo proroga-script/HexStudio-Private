@@ -232,7 +232,7 @@ impl Painter {
         static SHOWN: std::sync::Once = std::sync::Once::new();
         SHOWN.call_once(|| {
             eprintln!(
-                "rustudio: present mode {present_mode:?} (surface offers {:?})",
+                "HexStudio: present mode {present_mode:?} (surface offers {:?})",
                 surface_state.present_modes
             );
         });

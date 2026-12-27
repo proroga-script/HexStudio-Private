@@ -3,7 +3,7 @@
 
 For each corpus place, the SAME moments are captured twice: once in real
 Studio (offline Studio, through its MCP; never the person's own
-Studio) and once in rustudio. Then the two are compared.
+Studio) and once in HexStudio. Then the two are compared.
 
     fidelity.py run [--places place_a,demo,control] [--times 2,5,10,20,40]
                     [--skip-studio] [--skip-rustudio] [--round N]
@@ -23,7 +23,7 @@ Per place, under checks/compare/<place>/:
     studio/  shot-<t>s.png, output.log, capture.json, physics.json
     rustudio/ shot-<t>s.png (the 3D view), output.log, capture.json,
               physics.json, frames.json
-    report.md, report.json, side-<t>s.png (Studio | rustudio), diff-<t>s.png
+    report.md, report.json, side-<t>s.png (Studio | HexStudio), diff-<t>s.png
 and checks/compare/score.json gains this round's scores per area.
 
 Captures run tools/fidelity/capture.luau (structure, lighting, camera,
@@ -494,7 +494,7 @@ def coarse_mae(sa, rb, k=4):
 def state_diff(sc, rc, volatile=None):
     out = {"services": {}, "parts": {}, "lighting": {}, "camera": {}, "character": {}, "classes": {}}
     if not sc or not rc:
-        out["missing"] = "capture missing on " + ("Studio" if not sc else "rustudio")
+        out["missing"] = "capture missing on " + ("Studio" if not sc else "HexStudio")
         return out
     s_srv, r_srv = set(sc["services"]), set(rc["services"])
     out["services"] = {"only_studio": sorted(s_srv - r_srv), "only_rustudio": sorted(r_srv - s_srv)}
@@ -615,7 +615,7 @@ def state_diff(sc, rc, volatile=None):
 
 def physics_diff(sp, rp):
     if not sp or not rp:
-        return {"missing": "physics capture missing on " + ("Studio" if not sp else "rustudio")}
+        return {"missing": "physics capture missing on " + ("Studio" if not sp else "HexStudio")}
     if "skipped" in sp or "skipped" in rp:
         return {"skipped": [sp.get("skipped"), rp.get("skipped")]}
     rows = {}
@@ -834,7 +834,7 @@ def compare_place(name, times):
 def report_md(rep):
     L = [f"# Fidelity: {rep['place']}", "", f"Place: `{rep['file']}`. Studio (offline Studio, offline) is the reference.", ""]
     g = rep["gate"]
-    L += [f"**Gate: {'PASS' if g['passed'] else 'FAIL'}**: rustudio error lines {g['error_lines']}, "
+    L += [f"**Gate: {'PASS' if g['passed'] else 'FAIL'}**: HexStudio error lines {g['error_lines']}, "
           f"empty views at {g['empty_views_at'] or 'none'}, worst pixel MAE {g['worst_mae']} (threshold {g['mae_threshold']}).", ""]
     L += ["## Scores", "", "| Area | Score |", "|---|---|"]
     for k, v in rep["scores"].items():
@@ -842,25 +842,25 @@ def report_md(rep):
     if rep.get("assets"):
         a = rep["assets"]
         L += ["", "## Assets", "",
-              "rustudio: " + "; ".join(f"{k}: " + ", ".join(f"{n} {s}" for s, n in sorted(v.items()))
+              "HexStudio: " + "; ".join(f"{k}: " + ", ".join(f"{n} {s}" for s, n in sorted(v.items()))
                                        for k, v in sorted(a["summary"].items())),
-              f"Asset regressions (rustudio fails, Studio doesn't, not an access refusal): {len(a['regressions'])}. "
+              f"Asset regressions (HexStudio fails, Studio doesn't, not an access refusal): {len(a['regressions'])}. "
               "Every id with its status: assets.md."]
     if rep.get("movement"):
         mv = rep["movement"]
         L += ["", "## Movement (movement_probe.luau traces)", "",
-              "| Segment | Score | pos err | vel err | yaw err | same state | same floor | end Studio | end rustudio |",
+              "| Segment | Score | pos err | vel err | yaw err | same state | same floor | end Studio | end HexStudio |",
               "|---|---|---|---|---|---|---|---|---|"]
         for n, v in sorted(mv["segments"].items(), key=lambda kv: kv[1]["score"]):
             L.append(f"| {n} | {v['score']} | {v['pos_err']} | {v['vel_err']} | {v['yaw_err']} | {v['state_same']} | "
                      f"{v['floor_same']} | {v['end_studio']} | {v['end_rustudio']} |")
-    L += ["", "## Screenshots (Studio | rustudio)", "", "| t (s) | MAE | % px > 32 | rustudio empty |", "|---|---|---|---|"]
+    L += ["", "## Screenshots (Studio | HexStudio)", "", "| t (s) | MAE | % px > 32 | HexStudio empty |", "|---|---|---|---|"]
     for s in rep["shots"]:
         L.append(f"| {s['t']} | {round(s['mae'], 2) if 'mae' in s else '-'} | {round(s['over32_pct'], 1) if 'over32_pct' in s else '-'} | {s.get('rustudio_empty', '-')} |")
         if "mae" in s:
             L.append(f"\n![t={s['t']}](side-{fmt(s['t'])}s.png)\n")
     lg = rep["log"]
-    L += ["", "## Output", "", f"Studio {lg['studio']}, rustudio {lg['rustudio']}.", ""]
+    L += ["", "## Output", "", f"Studio {lg['studio']}, HexStudio {lg['rustudio']}.", ""]
     for k in ("errors_only_rustudio", "errors_only_studio", "studio_offline_errors", "warnings_only_rustudio", "warnings_only_studio"):
         if lg[k]:
             L.append(f"**{k.replace('_', ' ')}**:")
@@ -872,8 +872,8 @@ def report_md(rep):
         L.append(st["missing"])
     else:
         p = st["parts"]
-        L.append(f"Services only in Studio: {st['services']['only_studio']}; only in rustudio: {st['services']['only_rustudio']}.")
-        L.append(f"Parts: Studio {p['studio']}, rustudio {p['rustudio']}, matched {p['matched']}, differing {p['differ']}.")
+        L.append(f"Services only in Studio: {st['services']['only_studio']}; only in HexStudio: {st['services']['only_rustudio']}.")
+        L.append(f"Parts: Studio {p['studio']}, HexStudio {p['rustudio']}, matched {p['matched']}, differing {p['differ']}.")
         for i in p["issues"][:15]:
             L.append(f"- {i['part']}: {'; '.join(i['diff'])}")
         bad = {k: v for k, v in st["lighting"].items() if not v["ok"]}
@@ -886,7 +886,7 @@ def report_md(rep):
     if "missing" in ph or "skipped" in ph:
         L.append(str(ph))
     else:
-        L += ["| Fact | Studio | rustudio | Tolerance | OK |", "|---|---|---|---|---|"]
+        L += ["| Fact | Studio | HexStudio | Tolerance | OK |", "|---|---|---|---|---|"]
         for k, v in ph.items():
             L.append(f"| {k} | {v.get('studio')} | {v.get('rustudio')} | {v.get('tolerance', '=')} | {v['ok']} |")
     api = rep.get("api")
@@ -896,9 +896,9 @@ def report_md(rep):
                  f"{api['gap_calls']} of them hit a gap ({api['members_with_gaps']} members): score {api['score']}.")
         L += [f"- `{g['member']}`: {g['calls']}" for g in api["top_gaps"]]
     else:
-        L.append("No gaps.json from the rustudio run.")
+        L.append("No gaps.json from the HexStudio run.")
     if rep.get("match", {}).get("studio") or rep.get("match", {}).get("rustudio"):
-        L += ["", "## Match", "", f"Studio {rep['match']['studio']}; rustudio {rep['match']['rustudio']}."]
+        L += ["", "## Match", "", f"Studio {rep['match']['studio']}; HexStudio {rep['match']['rustudio']}."]
     L += ["", "## Frame time", "", str(rep["frame"]), ""]
     return "\n".join(L)
 
@@ -1099,7 +1099,7 @@ def run_place(n, a, state):
                 state["host"] = ensure_host(state["mcp"])
                 studio_capture(state["mcp"], splace, os.path.join(base, "studio"), times, cfg)
         if not a.skip_rustudio:
-            print(f"[{n}] rustudio …", flush=True)
+            print(f"[{n}] HexStudio …", flush=True)
             rustudio_capture(rplace, os.path.join(base, "rustudio"), times,
                              studio_clock_base(os.path.join(base, "studio")), cfg)
     rep = compare_place(n, times)
@@ -1151,7 +1151,7 @@ def main():
                 out["places"][n] = areas
                 out["at"] = datetime.datetime.now().isoformat(timespec="seconds")
                 out["runs"] = a.runs
-                out["about"] = ("each place played --runs times on one build (Studio and rustudio both re-captured); "
+                out["about"] = ("each place played --runs times on one build (Studio and HexStudio both re-captured); "
                                 "spread = max − min per area; fidelity.py fails a round only on drops past it")
                 json.dump(out, open(SPREAD, "w"), indent=1)
                 print(f"[{n}] spread {{{', '.join(f'{k}: {v['spread']}' for k, v in areas.items())}}}", flush=True)

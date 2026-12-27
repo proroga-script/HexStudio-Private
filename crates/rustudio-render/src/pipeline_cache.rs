@@ -120,7 +120,7 @@ pub fn init(device: &wgpu::Device, info: &wgpu::AdapterInfo, dir: PathBuf) {
         // of using a blob it doesn't recognise.
         let cache = unsafe {
             device.create_pipeline_cache(&wgpu::PipelineCacheDescriptor {
-                label: Some("rustudio pipeline cache"),
+                label: Some("HexStudio pipeline cache"),
                 data: data.as_deref(),
                 fallback: true,
             })

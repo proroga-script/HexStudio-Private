@@ -228,14 +228,14 @@ impl Updater {
                         // Header: logo, title and subtitle, close.
                         let (title, subtitle) = match &stage {
                             Stage::Checking { .. } => ("Checking for updates…".to_string(), format!("Current version {ours}")),
-                            Stage::UpToDate(_) => ("You're up to date".to_string(), format!("Rustudio {ours} is the latest build.")),
+                            Stage::UpToDate(_) => ("You're up to date".to_string(), format!("No newer upstream release for HexStudio {ours}.")),
                             Stage::Available(r) => {
                                 let sub = if r.version_code > 0 && r.version == ours {
                                     format!("{ours} (build {})", r.version_code)
                                 } else {
                                     format!("{ours}  →  {}", r.version)
                                 };
-                                ("Update available".to_string(), sub)
+                                ("Upstream update available".to_string(), sub)
                             }
                             Stage::Downloading(r) => (format!("Downloading {}", r.version), progress_text(&self.progress)),
                             Stage::NeedPermission(r, _) => (
@@ -247,7 +247,7 @@ impl Updater {
                                 if cfg!(target_os = "android") {
                                     format!("Confirm Android's prompt to install {}.", r.version)
                                 } else {
-                                    format!("{} starts when rustudio restarts.", r.version)
+                                    format!("{} starts when HexStudio restarts.", r.version)
                                 },
                             ),
                             Stage::Failed(..) => ("Update failed".to_string(), "Nothing was changed.".to_string()),
@@ -313,6 +313,7 @@ impl Updater {
                                 ui.label(RichText::new("There's no download for this platform yet.").size(12.0).color(theme::text_dim()));
                             }
                             Stage::Available(r) => {
+                                ui.label(RichText::new("This download may replace HexStudio with the upstream build.").size(12.0).color(theme::text_dim()));
                                 if let Some(notes) = r.notes.as_deref().filter(|s| !s.trim().is_empty()) {
                                     ui.add_space(4.0);
                                     ui.label(RichText::new(notes).size(12.0).color(theme::text_dim()));
@@ -721,14 +722,14 @@ fn snooze() {
 /// The folder whose contents an update replaces: the `.app` bundle on macOS,
 /// else the executable's folder.
 fn install_root() -> Result<PathBuf, String> {
-    let exe = std::env::current_exe().and_then(|e| e.canonicalize()).map_err(|e| format!("can't find rustudio's own file: {e}"))?;
+    let exe = std::env::current_exe().and_then(|e| e.canonicalize()).map_err(|e| format!("can't find HexStudio's own file: {e}"))?;
     if cfg!(target_os = "macos") {
         exe.ancestors()
             .find(|p| p.extension().is_some_and(|x| x == "app"))
             .map(Path::to_path_buf)
-            .ok_or_else(|| "rustudio isn't running from an .app bundle".into())
+            .ok_or_else(|| "HexStudio isn't running from an .app bundle".into())
     } else {
-        exe.parent().map(Path::to_path_buf).ok_or_else(|| "rustudio's folder is unknown".into())
+        exe.parent().map(Path::to_path_buf).ok_or_else(|| "HexStudio's folder is unknown".into())
     }
 }
 

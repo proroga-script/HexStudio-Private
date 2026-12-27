@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build fast two-stage Roblox Studio asset bundles for Rustudio Web.
+"""Build fast two-stage Roblox Studio asset bundles for HexStudio Web.
 
 Produces:
   1. web/studio-boot.pack.gz  (~3-4 MB) — frame-1 essentials fetched in parallel
@@ -638,7 +638,7 @@ def bundle_core_scripts() -> None:
 def main() -> None:
     global STUDIO, OUT_DIR, OUT_BOOT, OUT_EXTRA, OUT_RBX
 
-    ap = argparse.ArgumentParser(description="Build Rustudio Web Studio asset packs.")
+    ap = argparse.ArgumentParser(description="Build HexStudio Web Studio asset packs.")
     ap.add_argument(
         "--fetch",
         action="store_true",

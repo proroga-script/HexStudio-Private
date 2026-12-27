@@ -1257,7 +1257,7 @@ async fn run_web(
                             frame[0]
                         );
                         let _ = tx.send(LiveEvent::Notice(format!(
-                            "skipped a live update rustudio can't read yet (item {}); the session continues",
+                            "skipped a live update HexStudio can't read yet (item {}); the session continues",
                             kinds.join(", ")
                         )));
                     }

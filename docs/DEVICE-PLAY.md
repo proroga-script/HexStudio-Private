@@ -1,6 +1,6 @@
 # Device Play
 
-Use a native Rustudio build from this branch on both devices. The desktop runs
+Use a native HexStudio build from this branch on both devices. The desktop runs
 the server, and the second device runs client scripts, input and rendering.
 No publishing or sign-in is required to pair. Cloud assets may require access.
 

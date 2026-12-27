@@ -4363,7 +4363,7 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
     rs.set(
         "diag",
         lua.create_function(|_, text: String| {
-            eprintln!("rustudio: {text}");
+            eprintln!("HexStudio: {text}");
             Ok(())
         })?,
     )?;

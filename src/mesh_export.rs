@@ -786,8 +786,8 @@ fn build_with_images(doc: &Document, roots: &[Ref], scale: f32, mtl_name: &str, 
     progress::check()?;
     progress::phase("Preparing geometry", "Inspecting selection");
     if !scale.is_finite() || scale <= 0.0 { return Err("Invalid export scale".into()); }
-    let mut obj = format!("# RusTudio OBJ; Y-up; -Z-forward; meters per stud: {scale}\nmtllib {mtl_name}\n");
-    let mut mtl = String::from("# RusTudio materials\n");
+    let mut obj = format!("# HexStudio OBJ; Y-up; -Z-forward; meters per stud: {scale}\nmtllib {mtl_name}\n");
+    let mut mtl = String::from("# HexStudio materials\n");
     let selected: HashSet<_> = roots.iter().copied().collect();
     let roots: Vec<_> = roots.iter().copied().filter(|r| {
         let mut cursor = *r;
@@ -1669,7 +1669,7 @@ impl GltfWriter {
         notes.extend(self.material_notes);
         let mut buffer=json!({"byteLength":self.bin.len()});
         if embedded{buffer["uri"]=json!(format!("data:application/octet-stream;base64,{}",base64_data(&self.bin)));}
-        let mut out=json!({"asset":{"version":"2.0","generator":"RusTudio"},"scene":0,"scenes":[{"nodes":self.roots}],"nodes":self.nodes,"meshes":self.meshes,"materials":self.materials,"accessors":self.accessors,"bufferViews":self.views,"buffers":[buffer],"extras":{"skippedObjects":warnings,"notes":notes}});
+        let mut out=json!({"asset":{"version":"2.0","generator":"HexStudio"},"scene":0,"scenes":[{"nodes":self.roots}],"nodes":self.nodes,"meshes":self.meshes,"materials":self.materials,"accessors":self.accessors,"bufferViews":self.views,"buffers":[buffer],"extras":{"skippedObjects":warnings,"notes":notes}});
         if !self.skins.is_empty(){out["skins"]=json!(self.skins);}
         if !self.images.is_empty(){out["images"]=json!(self.images);out["textures"]=json!(self.textures);}
         if self.emissive_strength{out["extensionsUsed"]=json!(["KHR_materials_emissive_strength"]);}
@@ -2213,7 +2213,7 @@ mod export_integration_tests {
             center, size, [200, 100, 50]));
         let (obj, _, count, skipped) = build(&doc, &[part], 1.0, "probe.mtl", None).unwrap();
         assert_eq!((count, skipped), (1, 0));
-        assert!(obj.starts_with("# RusTudio OBJ; Y-up; -Z-forward;"));
+        assert!(obj.starts_with("# HexStudio OBJ; Y-up; -Z-forward;"));
         let mut lo = Vec3::splat(f32::INFINITY);
         let mut hi = Vec3::splat(f32::NEG_INFINITY);
         for line in obj.lines().filter_map(|l| l.strip_prefix("v ")) {

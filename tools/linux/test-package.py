@@ -13,6 +13,7 @@ install()
 prefix=home/'.local'; desktop=prefix/'share/applications/rustudio.desktop'
 for line in desktop.read_text().splitlines():
  if line.startswith('Exec='): assert pathlib.Path(shlex.split(line[5:])[0]).is_file()
+assert 'Name=HexStudio' in desktop.read_text().splitlines()
 assert 'Icon=rustudio' in desktop.read_text()
 for size in [16,24,32,48,64,128,256,512]: assert (prefix/f'share/icons/hicolor/{size}x{size}/apps/rustudio.png').is_file()
 assert (prefix/'share/icons/hicolor/scalable/apps/rustudio.svg').is_file()

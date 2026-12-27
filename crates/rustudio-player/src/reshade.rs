@@ -169,7 +169,7 @@ impl Effects {
         self.rebuild = true;
         if let Some(path) = rustudio_settings::beside(MARKER_FILE) {
             if let Some(names) = Marker::left_behind(&path) {
-                log::warn!(target: "rustudio::reshade", "effects are off: rustudio ended while these were starting: {}", names.join(", "));
+                log::warn!(target: "rustudio::reshade", "effects are off: HexStudio ended while these were starting: {}", names.join(", "));
                 self.blamed = names;
                 self.saved.on = false;
                 self.save_settings();
@@ -376,7 +376,7 @@ impl Effects {
             self.start();
             if rs.adapter.get_info().backend == egui_wgpu::wgpu::Backend::Gl {
                 self.unsupported = Some(
-                    "Effects need Vulkan, DirectX 12 or Metal. rustudio is drawing with OpenGL now; \
+                    "Effects need Vulkan, DirectX 12 or Metal. HexStudio is drawing with OpenGL now; \
                      Studio Settings > Rendering > Graphics Mode picks another.",
                 );
             }

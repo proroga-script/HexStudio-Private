@@ -322,7 +322,7 @@ def main():
         info.pop("UILaunchStoryboardName", None)
         info.update(
             CFBundleExecutable="Rustudio",
-            CFBundleName="Rustudio",
+            CFBundleName="HexStudio",
             CFBundleIdentifier=os.getenv("IOS_BUNDLE_ID", "io.github.rippelz.rustudio"),
             CFBundleShortVersionString=re.split("[-+]", version)[0],
             CFBundleVersion=os.getenv("IOS_BUILD_NUMBER", "1"),

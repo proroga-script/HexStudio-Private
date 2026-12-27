@@ -7,7 +7,7 @@
   },
   "demo": {
     "path": "corpus/demo.rbxlx",
-    "about": "rustudio's sample scene on the default place",
+    "about": "HexStudio's sample scene on the default place",
     "max_mae": 24.0,
     "why_max_mae": "round 12: settled 21.7 at 10 s once the harness puts the character on the SpawnLocation's centre in both engines (Studio's spawn point is random) + 2.3; was 42 with the random spawn; only ever lowered"
   },
@@ -41,7 +41,7 @@
   },
   "place_c": {
     "project": "~/games/place-c",
-    "about": "Place C (top-down space roguelite), the person's project folder: copied to /tmp; rustudio opens the folder, Studio a place argon builds from the same copy",
+    "about": "Place C (top-down space roguelite), the person's project folder: copied to /tmp; HexStudio opens the folder, Studio a place argon builds from the same copy",
     "studio_build": "argon",
     "volatile_parts": {
       "Workspace.Scenery.Part": [
@@ -54,13 +54,13 @@
   "place_b": {
     "project": "~/games/place-b",
     "place_file": "place-b/og.rbxl",
-    "about": "Place B, the person's project folder over its og.rbxl: copied to /tmp; rustudio opens the folder, Studio the place rustudio --build makes of it (argon can't put a project over a place)",
+    "about": "Place B, the person's project folder over its og.rbxl: copied to /tmp; HexStudio opens the folder, Studio the place rustudio --build makes of it (argon can't put a project over a place)",
     "studio_build": "rustudio",
     "errors_as_studio": true,
     "why_errors_as_studio": "its scripts error in Studio as well (DataStore in an unpublished place, obby kit remotes never placed, a require of a private asset id): only errors Studio doesn't show fail the gate",
     "pixel_gate": false,
-    "why_pixel_gate": "round 23: the reference Studio can't download most of the place's assets (Roblox wants a signed-in session; the offline mock serves none), while rustudio draws the ones in its cache (pumpkins, trees), and Studio's chat window opens at random; the asset audit, errors, empty views and the render score's drop check still gate",
-    "reference_limits": "round 27: the offline reference Studio can't download this place's custom Sky faces (not in an offline Studio's asset store) and draws its default sky; rustudio draws the real faces since 0a673f4, so the render score under-credits the sky. Not a rustudio regression; don't re-break the sky to match."
+    "why_pixel_gate": "round 23: the reference Studio can't download most of the place's assets (Roblox wants a signed-in session; the offline mock serves none), while HexStudio draws the ones in its cache (pumpkins, trees), and Studio's chat window opens at random; the asset audit, errors, empty views and the render score's drop check still gate",
+    "reference_limits": "round 27: the offline reference Studio can't download this place's custom Sky faces (not in an offline Studio's asset store) and draws its default sky; HexStudio draws the real faces since 0a673f4, so the render score under-credits the sky. Not a HexStudio regression; don't re-break the sky to match."
   },
   "bloom": {
     "path": "corpus/bloom.rbxlx",
@@ -154,7 +154,7 @@
     "rustudio_env": {
       "RUSTUDIO_MATPACKS": "0"
     },
-    "why_rustudio_env": "the offline Studio's Studio draws terrain without textures (it asks for each pack as a KTX2 transcode it can't get), so rustudio is compared without packs too"
+    "why_rustudio_env": "the offline Studio's Studio draws terrain without textures (it asks for each pack as a KTX2 transcode it can't get), so HexStudio is compared without packs too"
   },
   "terrain-probe": {
     "path": "corpus/terrain.rbxlx",
@@ -437,7 +437,7 @@
       ]
     },
     "why_volatile_parts": "as place_c (round 23): the same World.luau scenery rings, set from os.clock every frame",
-    "reference_limits": "round 27: the offline reference Studio can't download the R15 Animate animations; a failed load leaves its idle track listed after PlatformStand stops it, while rustudio (assets loaded) lists none: animation 0 is a reference artifact."
+    "reference_limits": "round 27: the offline reference Studio can't download the R15 Animate animations; a failed load leaves its idle track listed after PlatformStand stops it, while HexStudio (assets loaded) lists none: animation 0 is a reference artifact."
   },
   "place-b-terrain": {
     "project": "~/games/place-b",
@@ -473,7 +473,7 @@
       "22": "F4 under the lake",
       "26": "F5 overview"
     },
-    "reference_limits": "round 27: the offline reference Studio can't download this place's custom Sky faces (not in an offline Studio's asset store) and draws its default sky; rustudio draws the real faces since 0a673f4, so the render score under-credits the sky. Not a rustudio regression; don't re-break the sky to match."
+    "reference_limits": "round 27: the offline reference Studio can't download this place's custom Sky faces (not in an offline Studio's asset store) and draws its default sky; HexStudio draws the real faces since 0a673f4, so the render score under-credits the sky. Not a HexStudio regression; don't re-break the sky to match."
   },
   "movement-r15": {
     "path": "corpus/movement-r15.rbxlx",
@@ -607,7 +607,7 @@
       "22": "S1 tree shadow",
       "26": "S2 palm shadow"
     },
-    "reference_limits": "round 27: the offline reference Studio can't download this place's custom Sky faces (not in an offline Studio's asset store) and draws its default sky; rustudio draws the real faces since 0a673f4, so the render score under-credits the sky. Not a rustudio regression; don't re-break the sky to match."
+    "reference_limits": "round 27: the offline reference Studio can't download this place's custom Sky faces (not in an offline Studio's asset store) and draws its default sky; HexStudio draws the real faces since 0a673f4, so the render score under-credits the sky. Not a HexStudio regression; don't re-break the sky to match."
   },
   "effects": {
     "path": "corpus/effects.rbxlx",
@@ -710,7 +710,7 @@
       "21": "D6 Lodge"
     },
     "why_capture_at": "round 26: the offline Studio spawns the character late some runs (avatar from the mock backend); at 4 s it had none, so the state read waits for the lobby spot, where both engines always have one",
-    "reference_limits": "round 27: the offline reference Studio can't download this place's custom Sky faces (not in an offline Studio's asset store) and draws its default sky; rustudio draws the real faces since 0a673f4, so the render score under-credits the sky. Not a rustudio regression; don't re-break the sky to match."
+    "reference_limits": "round 27: the offline reference Studio can't download this place's custom Sky faces (not in an offline Studio's asset store) and draws its default sky; HexStudio draws the real faces since 0a673f4, so the render score under-credits the sky. Not a HexStudio regression; don't re-break the sky to match."
   },
   "place-b-newer": {
     "path": "~/rustudio/places/Place B Newer.rbxl",
@@ -738,7 +738,7 @@
     },
     "why_rustudio_env": "as the terrain set: the offline Studio's Studio draws terrain without material textures",
     "max_mae": 48.0,
-    "why_max_mae": "round 25: worst shot 45.5 (N5, Studio draws an orange sky over the hill houses where rustudio draws the storm sky; N4 alike) + 2.5; only ever lowered",
+    "why_max_mae": "round 25: worst shot 45.5 (N5, Studio draws an orange sky over the hill houses where HexStudio draws the storm sky; N4 alike) + 2.5; only ever lowered",
     "spots": {
       "17": "N1 spawn",
       "33": "N2 Aquarius gate",
@@ -746,7 +746,7 @@
       "65": "N4 Witches Conservatory",
       "81": "N5 hill houses"
     },
-    "reference_limits": "round 27: the offline reference Studio can't download this place's custom Sky faces (not in an offline Studio's asset store) and draws its default sky; rustudio draws the real faces since 0a673f4, so the render score under-credits the sky. Not a rustudio regression; don't re-break the sky to match."
+    "reference_limits": "round 27: the offline reference Studio can't download this place's custom Sky faces (not in an offline Studio's asset store) and draws its default sky; HexStudio draws the real faces since 0a673f4, so the render score under-credits the sky. Not a HexStudio regression; don't re-break the sky to match."
   },
   "atmos": {
     "path": "corpus/atmos.rbxlx",
@@ -1028,7 +1028,7 @@
     "align": false,
     "physics": false,
     "calibration": true,
-    "reference_limits": "Only built-in materials and rbxasset content. Uses bundled avatar/heads/head.mesh. Studio 0.746 still reports missing cloud-backed Glass maps 7546645118/7547304948; do not disable rustudio assets to fit it. Timing is renderer-relative and captures are not phase-locked.",
+    "reference_limits": "Only built-in materials and rbxasset content. Uses bundled avatar/heads/head.mesh. Studio 0.746 still reports missing cloud-backed Glass maps 7546645118/7547304948; do not disable HexStudio assets to fit it. Timing is renderer-relative and captures are not phase-locked.",
     "max_mae": 40.0
   }
 }

@@ -1075,7 +1075,7 @@ pub mod gpu_check {
         };
         crate::gpu_caps::block_on(adapter.request_device(&desc)).unwrap_or_else(|e| {
             let info = adapter.get_info();
-            panic!("{} ({:?}) refused rustudio's limits: {e}", info.name, info.backend)
+            panic!("{} ({:?}) refused HexStudio's limits: {e}", info.name, info.backend)
         })
     }
 
@@ -8777,7 +8777,7 @@ impl Renderer {
         let use_mesh_pool = caps.use_mesh_pool();
         let caps = caps.clone();
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("rustudio viewport"),
+            label: Some("HexStudio viewport"),
             source: wgpu::ShaderSource::Wgsl(
                 crate::gpu_caps::shader_for(device, &shader_source(reduced, tight, storage_lights, full_mat)).into(),
             ),

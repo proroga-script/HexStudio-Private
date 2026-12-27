@@ -1,4 +1,4 @@
-# Developing rustudio
+# Developing HexStudio
 
 ## Viewport Fullscreen (desktop)
 
@@ -143,7 +143,7 @@ advance is rounded to a whole device pixel on its own. `on` (or `true`,
 `1`) gives quarter-pixel text: one pen runs through the whole text and only
 its position is rounded, so "11111" in Montserrat Bold at 18 px is 31 px
 where whole pixels give 30. Whole pixels are the default because the Roblox
-client captures rustudio is checked against were taken that way: RUR's
+client captures HexStudio is checked against were taken that way: RUR's
 text and layout datasets and REE's text probes (text_fit is 232 of 238 lines
 with whole pixels, 120 with the pen). The value is read once at startup.
 `RUSTUDIO_HEADLESS_HZ=144` paces a headless run (and a `--bench` with it,
@@ -162,10 +162,10 @@ On Wayland the window paces its frames to that presentation clock: one
 frame starts each refresh, timed to be ready mid-refresh, while the frame
 before it may still be on its way to the screen (src/present_pacing.rs;
 without the protocol, winit's frame-callback pacing).
-`WGPU_ADAPTER_NAME=NAME` (wgpu's own variable) runs rustudio, windowed or
+`WGPU_ADAPTER_NAME=NAME` (wgpu's own variable) runs HexStudio, windowed or
 `--headless`, on the GPU whose name contains NAME in any case, e.g. `7700S`
 or `780M` on a hybrid laptop; `vulkaninfo --summary` lists the names.
-Without it rustudio takes a discrete GPU before an integrated one, as
+Without it HexStudio takes a discrete GPU before an integrated one, as
 Studio runs on the high-performance GPU of a hybrid laptop (observed: it
 uses the discrete GPU by default). A software rasterizer (llvmpipe, WARP)
 is taken only when no real GPU can draw, even if named;
@@ -212,7 +212,7 @@ open a normal window (keep it in front; macOS slows down hidden windows).
 On Linux, `--screenshot`, `--self-test` and `--bench` run inside a headless gamescope,
 so they never open a window on your screen (`RUSTUDIO_VISIBLE_TESTS=1` shows
 them). gamescope's own lines (and its Xwayland's and Vulkan WSI layer's) stay
-out of the console: rustudio's stdout / stderr come through, gamescope's are
+out of the console: HexStudio's stdout / stderr come through, gamescope's are
 shown only when the run fails. The self-test's last step opens your place
 (set `RUSTUDIO_PERF_PLACE` to a local place file) read-only,
 plays it for 5 s and records the average and 1%-low frame times.
@@ -243,11 +243,11 @@ The worker caches the last checked script and discards results for obsolete
 edits. It uses the API dump for class inheritance, primitive properties and
 class results. Literal class names in `Instance.new`, `GetService` and `IsA`
 participate in Luau inference. Method parameters and unmodeled datatypes
-remain permissive. Luau checks one document at a time. Rustudio still handles
+remain permissive. Luau checks one document at a time. HexStudio still handles
 ModuleScript exports, Explorer paths, plugins and API documentation.
 WebAssembly uses the local editor analysis only.
 
-On native builds, **Studio Settings → rustudio → Script Editor → Advanced
+On native builds, **Studio Settings → HexStudio → Script Editor → Advanced
 Luau analysis** controls the worker. It defaults to on. Set
 `RUSTUDIO_LUAU_ANALYSIS=off` to force local analysis for a run. Closing a
 script tab drops its buffer and retires the worker after its current query.

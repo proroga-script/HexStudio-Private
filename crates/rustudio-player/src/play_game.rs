@@ -901,7 +901,7 @@ fn f32_prop(d: &Document, r: Ref, name: &str, default: f32) -> f32 {
 }
 
 /// Source of the stand-in ChatService module (rustudio's own code).
-const CHAT_SERVICE_STUB: &str = r#"-- rustudio stand-in for the chat system's ChatService module.
+const CHAT_SERVICE_STUB: &str = r#"-- HexStudio stand-in for the chat system's ChatService module.
 -- The calls exist so scripts that wait for it keep running; messages go to Output.
 local Players = game:GetService("Players")
 local ChatService = {}

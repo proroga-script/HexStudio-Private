@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=rustudio
+Name=HexStudio
 GenericName=Roblox Studio
 Comment=Edit and play Roblox places natively
 Exec=rustudio %f

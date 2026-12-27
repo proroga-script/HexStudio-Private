@@ -248,7 +248,7 @@ fn warn_stub_once(lua: &Lua, s: &'static Stub) {
         if let Ok(mut w) = world(lua) {
             w.output.push((
                 Level::Warn,
-                format!("rustudio: {}.{} is a stub (it does nothing here)", s.class, s.member),
+                format!("HexStudio: {}.{} is a stub (it does nothing here)", s.class, s.member),
             ));
         }
     }
@@ -438,7 +438,7 @@ pub fn unimplemented_call(
         });
     }
     crate::lua_bridge::gap(lua, "call-unimplemented", class, name);
-    Err(rt_err(format!("{name} is not implemented in rustudio yet")))
+    Err(rt_err(format!("{name} is not implemented in HexStudio yet")))
 }
 
 fn is_null_cast(lua: &Lua, v: &Value) -> bool {

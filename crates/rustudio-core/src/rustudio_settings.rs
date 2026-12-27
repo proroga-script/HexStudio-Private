@@ -143,7 +143,7 @@ impl ToolImpl {
     }
 }
 
-pub const TOOL_IMPLS: &[(&str, &str)] = &[("rustudio", "rustudio's"), ("roblox", "Roblox's")];
+pub const TOOL_IMPLS: &[(&str, &str)] = &[("rustudio", "HexStudio's"), ("roblox", "Roblox's")];
 
 /// Duplicated Studio tools that can use either rustudio's native
 /// implementation or Roblox's built-in plugin when built-in plugins are on.
@@ -432,7 +432,7 @@ pub const OPTS: &[Opt] = &[
         key: "keep_mouse_in_app",
         cat: "Interface",
         label: "Keep mouse in app",
-        desc: "Keep a connected mouse inside Rustudio while editing and playing. Touch the screen to release it. Move the mouse to resume.",
+        desc: "Keep a connected mouse inside HexStudio while editing and playing. Touch the screen to release it. Move the mouse to resume.",
         env: "RUSTUDIO_KEEP_MOUSE_IN_APP",
         kind: OptKind::Bool,
     },
@@ -598,7 +598,7 @@ pub const OPTS: &[Opt] = &[
         key: "core_scripts",
         cat: "Play",
         label: "Roblox's CoreScripts",
-        desc: "Play runs Roblox's own CoreScripts and CorePackages from Studio's data model patch (in-game chat, top bar, player list and escape menu) when installed, falling back to rustudio's built-in UI when absent or turned off. Defaults off on 2 GB iOS devices to stay within Jetsam memory limits. Next Play.",
+        desc: "Play runs Roblox's own CoreScripts and CorePackages from Studio's data model patch (in-game chat, top bar, player list and escape menu) when installed, falling back to HexStudio's built-in UI when absent or turned off. Defaults off on 2 GB iOS devices to stay within Jetsam memory limits. Next Play.",
         env: "RUSTUDIO_CORE_SCRIPTS",
         kind: OptKind::Bool,
     },
@@ -614,7 +614,7 @@ pub const OPTS: &[Opt] = &[
         key: "builtin_toolbox",
         cat: "Plugins",
         label: "Toolbox",
-        desc: "Use rustudio's native Toolbox or Roblox's built-in Toolbox plugin. Applies when opening a place or restarting.",
+        desc: "Use HexStudio's native Toolbox or Roblox's built-in Toolbox plugin. Applies when opening a place or restarting.",
         env: "RUSTUDIO_BUILTIN_TOOLBOX",
         kind: OptKind::Choice(TOOL_IMPLS),
     },
@@ -622,7 +622,7 @@ pub const OPTS: &[Opt] = &[
         key: "builtin_terrain_editor",
         cat: "Plugins",
         label: "Terrain Editor",
-        desc: "Use rustudio's native Terrain Editor or Roblox's built-in TerrainEditor plugin. Applies when opening a place or restarting.",
+        desc: "Use HexStudio's native Terrain Editor or Roblox's built-in TerrainEditor plugin. Applies when opening a place or restarting.",
         env: "RUSTUDIO_BUILTIN_TERRAIN_EDITOR",
         kind: OptKind::Choice(TOOL_IMPLS),
     },
@@ -630,7 +630,7 @@ pub const OPTS: &[Opt] = &[
         key: "builtin_draggers",
         cat: "Plugins",
         label: "Select / Move / Scale / Rotate",
-        desc: "Use rustudio's native viewport tools or Roblox's built-in Select, Move, Scale and Rotate dragger plugins. Applies when opening a place or restarting.",
+        desc: "Use HexStudio's native viewport tools or Roblox's built-in Select, Move, Scale and Rotate dragger plugins. Applies when opening a place or restarting.",
         env: "RUSTUDIO_BUILTIN_DRAGGERS",
         kind: OptKind::Choice(TOOL_IMPLS),
     },
@@ -638,7 +638,7 @@ pub const OPTS: &[Opt] = &[
         key: "builtin_view_selector",
         cat: "Plugins",
         label: "View cube",
-        desc: "Use rustudio's native viewport orientation cube or Roblox's built-in ViewSelector plugin. Applies when opening a place or restarting.",
+        desc: "Use HexStudio's native viewport orientation cube or Roblox's built-in ViewSelector plugin. Applies when opening a place or restarting.",
         env: "RUSTUDIO_BUILTIN_VIEW_SELECTOR",
         kind: OptKind::Choice(TOOL_IMPLS),
     },
@@ -646,7 +646,7 @@ pub const OPTS: &[Opt] = &[
         key: "builtin_rig_builder",
         cat: "Plugins",
         label: "Character / Rig Builder",
-        desc: "Use rustudio's native Character builder or Roblox's built-in RigGenerator plugin. Applies when opening a place or restarting.",
+        desc: "Use HexStudio's native Character builder or Roblox's built-in RigGenerator plugin. Applies when opening a place or restarting.",
         env: "RUSTUDIO_BUILTIN_RIG_BUILDER",
         kind: OptKind::Choice(TOOL_IMPLS),
     },
@@ -654,7 +654,7 @@ pub const OPTS: &[Opt] = &[
         key: "builtin_material_picker",
         cat: "Plugins",
         label: "Material Picker",
-        desc: "Use rustudio's native Material picker or Roblox's built-in MaterialPicker plugin. Applies when opening a place or restarting.",
+        desc: "Use HexStudio's native Material picker or Roblox's built-in MaterialPicker plugin. Applies when opening a place or restarting.",
         env: "RUSTUDIO_BUILTIN_MATERIAL_PICKER",
         kind: OptKind::Choice(TOOL_IMPLS),
     },
@@ -662,7 +662,7 @@ pub const OPTS: &[Opt] = &[
         key: "builtin_animation_editor",
         cat: "Plugins",
         label: "Animation Editor",
-        desc: "Use rustudio's native Animation Editor or Roblox's built-in AnimationClipEditor plugin. Applies when opening a place or restarting.",
+        desc: "Use HexStudio's native Animation Editor or Roblox's built-in AnimationClipEditor plugin. Applies when opening a place or restarting.",
         env: "RUSTUDIO_BUILTIN_ANIMATION_EDITOR",
         kind: OptKind::Choice(TOOL_IMPLS),
     },
@@ -670,7 +670,7 @@ pub const OPTS: &[Opt] = &[
         key: "builtin_ui_editor",
         cat: "Plugins",
         label: "UI Editor",
-        desc: "Use rustudio's native 2D GUI gizmos or Roblox's built-in UIEditor plugin. Applies when opening a place or restarting.",
+        desc: "Use HexStudio's native 2D GUI gizmos or Roblox's built-in UIEditor plugin. Applies when opening a place or restarting.",
         env: "RUSTUDIO_BUILTIN_UI_EDITOR",
         kind: OptKind::Choice(TOOL_IMPLS),
     },
@@ -710,7 +710,7 @@ pub const OPTS: &[Opt] = &[
         key: "addon_ui_theme",
         cat: "Addons",
         label: "UI theme",
-        desc: "Color theme for rustudio's editor UI (built-in or from an installed addon). Applies immediately.",
+        desc: "Color theme for HexStudio's editor UI (built-in or from an installed addon). Applies immediately.",
         env: "RUSTUDIO_UI_THEME",
         kind: OptKind::UiTheme,
     },
@@ -766,14 +766,14 @@ pub const OPTS: &[Opt] = &[
         key: "update_check",
         cat: "Updates",
         label: "Check for updates on start",
-        desc: "Looks for a newer rustudio release on GitHub when rustudio starts. Takes effect at the next start.",
+        desc: "Checks the upstream release feed when HexStudio starts. Takes effect at the next start.",
         env: "RUSTUDIO_NO_UPDATE_CHECK",
         kind: OptKind::Bool,
     },
 ];
 
 pub fn opt(key: &str) -> &'static Opt {
-    OPTS.iter().find(|o| o.key == key).expect("rustudio option")
+    OPTS.iter().find(|o| o.key == key).expect("HexStudio option")
 }
 
 // ------------------------------------------------------------------ store
@@ -831,7 +831,7 @@ pub fn init(persist: bool) {
         .and_then(|t| match serde_json::from_str::<serde_json::Map<String, Value>>(&t) {
             Ok(m) => Some(m),
             Err(e) => {
-                eprintln!("rustudio: ignoring {}: {e}", f.display());
+                eprintln!("HexStudio: ignoring {}: {e}", f.display());
                 None
             }
         })
@@ -1477,7 +1477,7 @@ pub fn resolve_tool_impl(env: Option<&str>, saved: Option<&Value>) -> ToolImpl {
             {
                 ToolImpl::Rustudio
             } else {
-                eprintln!("rustudio: unknown tool choice {v:?} (rustudio|roblox), using rustudio");
+                eprintln!("HexStudio: unknown tool choice {v:?} (rustudio|roblox), using rustudio");
                 ToolImpl::Rustudio
             }
         }

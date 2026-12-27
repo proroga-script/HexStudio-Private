@@ -475,7 +475,7 @@ fn spawn(ctx: &egui::Context, id: u64, d: rfd::AsyncFileDialog, pick: Pick, job:
 /// MeshPart / union as its bounding box).
 pub fn obj_text(doc: &rustudio_core::doc::Document, refs: &[rbx_dom_weak::types::Ref]) -> String {
     use rbx_dom_weak::types::Variant;
-    let mut out = String::from("# Exported by rustudio\n");
+    let mut out = String::from("# Exported by HexStudio\n");
     let mut base = 1;
     let mut seen = std::collections::HashSet::new();
     for r in refs {

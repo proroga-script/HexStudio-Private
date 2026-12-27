@@ -36,7 +36,7 @@ impl Dialogs {
         let (name, filter, ext) = if chrome {
             (format!("rustudio-profile-{stamp}.json"), "Chrome trace", "json")
         } else {
-            (format!("rustudio-profile-{stamp}.rsprof"), "rustudio capture", "rsprof")
+            (format!("HexStudio-profile-{stamp}.rsprof"), "HexStudio capture", "rsprof")
         };
         let d = rfd::AsyncFileDialog::new().set_title("Export the capture").set_file_name(name).add_filter(filter, &[ext]);
         self.start(Want::Save { selection }, Box::pin(d.save_file()));

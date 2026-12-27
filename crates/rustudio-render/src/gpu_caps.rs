@@ -1504,7 +1504,7 @@ fn fs_sky(_in: SkyOut) -> @location(0) vec4<f32> {
     let caps = GpuCaps::of_adapter(adapter, device);
     let src = shader_for(device, WGSL);
     let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-        label: Some("rustudio 3d render probe"),
+        label: Some("HexStudio 3d render probe"),
         source: wgpu::ShaderSource::Wgsl(src.into()),
     });
 

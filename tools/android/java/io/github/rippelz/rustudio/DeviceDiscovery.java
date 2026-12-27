@@ -116,7 +116,7 @@ final class DeviceDiscovery {
                 return;
             }
             NsdServiceInfo info = new NsdServiceInfo();
-            info.setServiceName("Rustudio-" + UUID.randomUUID().toString().substring(0, 8));
+            info.setServiceName("HexStudio-" + UUID.randomUUID().toString().substring(0, 8));
             info.setServiceType("_rustudio-join._udp");
             info.setPort(port);
             info.setAttribute("target", target);

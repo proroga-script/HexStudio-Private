@@ -20,7 +20,7 @@ use crate::asset_manager::ImportItem;
 /// under the 32 MiB the web relay takes in one message (scripts/mcp-relay.mjs).
 const MAX_BYTES: usize = 20 << 20;
 
-const UNREADABLE: &str = "Paths are read on the device rustudio runs on, with rustudio's own permissions; if it can't reach the file, pass its content as a data: URI (data:image/png;base64,...)";
+const UNREADABLE: &str = "Paths are read on the device HexStudio runs on, with HexStudio's own permissions; if it can't reach the file, pass its content as a data: URI (data:image/png;base64,...)";
 
 fn unsupported(what: &str) -> String {
     format!("Unsupported file format for {what} (supported: png, jpg, jpeg, bmp, tga, mp3, ogg, wav, flac, rbxm, rbxmx, fbx, obj, gltf, glb)")
@@ -46,7 +46,7 @@ pub(super) fn item(file: &str) -> Result<ImportItem, String> {
     }
     let path = PathBuf::from(file);
     if !path.is_absolute() {
-        return Err(format!("{file:?} must be an absolute path, a data: URI or an https URL (rustudio's working folder isn't the agent's)"));
+        return Err(format!("{file:?} must be an absolute path, a data: URI or an https URL (HexStudio's working folder isn't the agent's)"));
     }
     match std::fs::metadata(&path) {
         Ok(m) if !m.is_file() => return Err(format!("{file} isn't a file")),
@@ -174,7 +174,7 @@ impl Resolver for Checked {
         match found.iter().find(|a| !(self.allowed)(a.ip())) {
             Some(a) => Err(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
-                format!("{} is at {}, a private or local address: rustudio doesn't download from those for an agent", uri.host().unwrap_or("the host"), a.ip()),
+                format!("{} is at {}, a private or local address: HexStudio doesn't download from those for an agent", uri.host().unwrap_or("the host"), a.ip()),
             )
             .into()),
             None => Ok(found),
@@ -245,9 +245,9 @@ mod tests {
             missing_dir.join("else").join("pack.glb"),
         ] {
             let e = item(&path.to_string_lossy()).unwrap_err();
-            assert!(e.contains("on the device rustudio runs on") && e.contains("data: URI"), "{e}");
+            assert!(e.contains("on the device HexStudio runs on") && e.contains("data: URI"), "{e}");
         }
-        assert!(check_dir(&missing_dir).unwrap_err().contains("on the device rustudio runs on"));
+        assert!(check_dir(&missing_dir).unwrap_err().contains("on the device HexStudio runs on"));
         assert!(item("gem.png").unwrap_err().contains("absolute path"));
     }
 

@@ -1,27 +1,23 @@
 <p align="center">
-  <img src="assets/icons/rustudio-256.png" width="128" alt="rustudio icon">
+  <img src="assets/icons/rustudio-256.png" width="128" alt="HexStudio icon">
 </p>
 
-<h1 align="center">rustudio</h1>
+<h1 align="center">HexStudio</h1>
 
 <p align="center">
-  <a href="https://web.rustudio.org"><img src="https://img.shields.io/badge/Web-web.rustudio.org-26bdfd?logo=webassembly&logoColor=white" alt="Open Rustudio Web"></a>
-  <a href="https://web.rustudio.org/mobile"><img src="https://img.shields.io/badge/Mobile-Android%20%26%20iOS-3DDC84?logo=android&logoColor=white" alt="Download Rustudio for Android and iOS"></a>
-  <a href="https://discord.gg/pdVZpADpWr"><img src="https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white" alt="Join the rustudio Discord"></a>
-  <a href="https://ko-fi.com/beebit"><img src="https://img.shields.io/badge/Ko--fi-support%20rustudio-FF5E5B?logo=ko-fi&logoColor=white" alt="Support rustudio on Ko-fi"></a>
+  <a href="https://web.rustudio.org"><img src="https://img.shields.io/badge/Web-web.rustudio.org-26bdfd?logo=webassembly&logoColor=white" alt="Open the upstream web editor"></a>
+  <a href="https://web.rustudio.org/mobile"><img src="https://img.shields.io/badge/Mobile-Android%20%26%20iOS-3DDC84?logo=android&logoColor=white" alt="Download upstream Android and iOS builds"></a>
+  <a href="https://discord.gg/pdVZpADpWr"><img src="https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white" alt="Join the upstream Discord"></a>
+  <a href="https://ko-fi.com/beebit"><img src="https://img.shields.io/badge/Ko--fi-support%20upstream-FF5E5B?logo=ko-fi&logoColor=white" alt="Support upstream on Ko-fi"></a>
 </p>
 
 **A native Linux, Windows, macOS, Android, iOS & Web Roblox Studio, written in Rust.** Open, edit and save
 Roblox places, press Play and run them with real Luau, physics, characters
 and GUIs, without Wine.
 
-> **Official repository:** [github.com/rustudio-org/rustudio](https://github.com/rustudio-org/rustudio) is the only official source and release page for rustudio. Official mobile builds (Android & iOS) are also linked from [web.rustudio.org/mobile](https://web.rustudio.org/mobile), and the browser build runs at [web.rustudio.org](https://web.rustudio.org). Forks and redistributed builds must comply with the [GPL-3.0 license](LICENSE), preserve copyright attribution, and state any modifications.
+> HexStudio is a rebranded fork of [Rustudio](https://github.com/rustudio-org/rustudio). This fork changes the displayed product name and keeps the original executable names, package IDs, data directories, and update feeds for compatibility. The public download and web links below point to the upstream project. To run HexStudio, [build this checkout](#build-from-source).
 
-![Editing a place in rustudio](docs/images/editor.png)
-
-![Playing a test place in rustudio](docs/images/play-mode.png)
-
-![The rustudio home screen](docs/images/home.png)
+Upstream screenshots show the [home screen](docs/images/home.png), [place editor](docs/images/editor.png) and [play mode](docs/images/play-mode.png) before the rebrand.
 
 > This project is still early, so please please help!! Contributions are super welcome. Come hang out, ask for help or report bugs on the [Discord](https://discord.gg/pdVZpADpWr), or support development on [Ko-fi](https://ko-fi.com/beebit).
 
@@ -42,7 +38,7 @@ and GUIs, without Wine.
 - On Android and iOS, tap **Tab** next to **AI** to open Google. Tap the
   address bar to enter another HTTPS site or **Home** to return to Google.
   Switch to **Scripts** and back to **Tab** to continue on the same page.
-  Website sign-in is separate from your Rustudio account.
+  Website sign-in is separate from your HexStudio account.
 - **Files & File Sync:** `.rbxl` / `.rbxlx` places, `.rbxm` / `.rbxmx` models,
   FBX/OBJ import, Rojo/Argon-style project folders (`File > Save as Project Folder…`),
   and live Rojo/Argon File Sync (including in Team Create sessions).
@@ -87,12 +83,12 @@ and GUIs, without Wine.
 
 ## Install
 
-Download the latest build from the
+Upstream builds are available from the
 [releases page](https://github.com/rustudio-org/rustudio/releases) (or
 [web.rustudio.org/mobile](https://web.rustudio.org/mobile) for Android & iOS):
 
 - **Linux (x86_64 & ARM64):** extract the archive for your architecture and run `./install.sh`. It installs
-  into `~/.local` and adds rustudio to your app launcher. Run it again from a
+  into `~/.local` and adds HexStudio to your app launcher. Run it again from a
   newer archive to upgrade; `./install.sh --uninstall` removes it.
 - **Windows (x64):** extract the ZIP and double-click `install.cmd` (no admin
   rights needed), or run `rustudio.exe` directly as a portable copy.
@@ -114,8 +110,9 @@ Download the latest build from the
   and run `./start.sh` to self-host ([docs/WEB.md](docs/WEB.md)).
 
 Uninstalling keeps your projects, settings, sign-in and downloaded content.
-Downloaded desktop and Android builds check for updates on start (verified
-against SHA-256 checksums); set `RUSTUDIO_NO_UPDATE_CHECK=1` to turn that off.
+Desktop and Android builds check the upstream release feed on startup.
+Installing an upstream update may replace the rebranded build. Set
+`RUSTUDIO_NO_UPDATE_CHECK=1` to disable automatic checks.
 
 ### Build from source
 
@@ -123,8 +120,7 @@ You need Rust 1.95 or newer and a GPU with Vulkan or OpenGL (Metal on macOS).
 On Debian/Ubuntu, install `pkg-config`, `libasound2-dev`, and `libudev-dev`.
 
 ```sh
-git clone https://github.com/rustudio-org/rustudio
-cd rustudio
+# From the root of the HexStudio checkout
 cargo build --release
 ./target/release/rustudio --demo # sample scene
 ./target/release/rustudio my_place.rbxl # open a place
@@ -145,11 +141,11 @@ cargo build --release
 
 ### Studio content
 
-On first launch rustudio downloads Roblox Studio's built-in content (default
+On first launch HexStudio downloads Roblox Studio's built-in content (default
 characters, player scripts, fonts, textures, sounds; about 60 MB) from
 Roblox's CDN. Run `rustudio --install-studio-content` to fetch or update it
 ahead of time. If you already have Studio installed (e.g. through
-[Vinegar](https://vinegarhq.org), or `RobloxStudio.app` on a Mac), rustudio
+[Vinegar](https://vinegarhq.org), or `RobloxStudio.app` on a Mac), HexStudio
 can use that instead:
 
 ```sh
@@ -178,7 +174,7 @@ CI builds and tests on Linux (x86_64 and ARM64), Windows, macOS (Apple Silicon a
   Video playback needs `brew install libvpx opus`.
 - **Android:** supports Vulkan and OpenGL ES 3, in-app APK updates, SAF file
   saving, and hardware USB/Bluetooth keyboards and mice. To keep the pointer
-  inside the editor, enable **Studio Settings → rustudio → Interface → Keep
+  inside the editor, enable **Studio Settings → HexStudio → Interface → Keep
   mouse in app**. Touch the screen to release the pointer and move the mouse
   to capture it again. **Ctrl+R** rotates a selection or turns a part during
   a free drag. **Ctrl+T** tilts it.
@@ -189,7 +185,7 @@ CI builds and tests on Linux (x86_64 and ARM64), Windows, macOS (Apple Silicon a
 
 Everything above works signed out. To open your own places or private
 assets, use the account button at the top right and choose **Sign in with
-your browser**, or paste your `.ROBLOSECURITY` cookie. On desktop, rustudio
+your browser**, or paste your `.ROBLOSECURITY` cookie. On desktop, HexStudio
 keeps the session in your system keyring (the Keychain on macOS); on hosted
 [web.rustudio.org](https://web.rustudio.org), sign in with `.ROBLOSECURITY`
 (stored locally in browser storage). See [docs/AUTH.md](docs/AUTH.md) and
@@ -209,7 +205,7 @@ keeps the session in your system keyring (the Keychain on macOS); on hosted
 
 ## Not affiliated with Roblox
 
-rustudio is an independent project. It is not made, endorsed or supported
+HexStudio is an independent project. It is not made, endorsed or supported
 by Roblox Corporation. "Roblox" and "Roblox Studio" are trademarks of Roblox
 Corporation.
 
