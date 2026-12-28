@@ -263,9 +263,7 @@ impl Editor {
         }
         #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
         {
-            self.mcp
-                .url()
-                .unwrap_or_else(|| super::web_transport::fallback_mcp_url(&self.mcp.settings.session_id))
+            self.mcp.url().unwrap_or_default()
         }
     }
 
@@ -799,6 +797,18 @@ impl Editor {
             ui.add_space(8.0);
         }
 
+        #[cfg(not(target_arch = "wasm32"))]
+        if cfg!(any(target_os = "ios", target_os = "android")) {
+            setting_row(ui, narrow, "Relay URL", |ui| {
+                if let Some(origin) = relay_url_editor(ui, &self.mcp.settings.relay_url, touch_sized) {
+                    self.mcp.settings.relay_url = origin;
+                    self.mcp.retry();
+                    changed = true;
+                }
+            });
+            ui.add_space(8.0);
+        }
+
         #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
         {
             let url = self.mcp_current_url();
@@ -1263,6 +1273,36 @@ fn section_divider(ui: &mut egui::Ui) {
     let w = ui.available_width().max(1.0);
     let (r, _) = ui.allocate_exact_size(Vec2::new(w, 1.0), Sense::hover());
     ui.painter().rect_filled(r, 0.0, theme::divider());
+}
+
+/// Keep the draft out of saved settings until Apply, including when another toggle changes.
+#[cfg(not(target_arch = "wasm32"))]
+fn relay_url_editor(ui: &mut egui::Ui, current: &str, touch_sized: bool) -> Option<String> {
+    use super::native_relay::{normalize_relay_url, DEFAULT_PUBLIC_ORIGIN};
+
+    let id = ui.make_persistent_id("mcp_relay_draft");
+    let mut draft = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_else(|| current.to_owned());
+    ui.add(egui::TextEdit::singleline(&mut draft).hint_text(DEFAULT_PUBLIC_ORIGIN).desired_width(f32::INFINITY));
+    ui.label(RichText::new("Only use a trusted relay. It receives your token and MCP traffic.").size(12.0).color(theme::text_dim()));
+    let parsed = normalize_relay_url(&draft);
+    if let Err(reason) = &parsed {
+        warning_banner(ui, reason);
+    }
+    let mut applied = None;
+    ui.horizontal_wrapped(|ui| {
+        let can_apply = parsed.as_ref().is_ok_and(|url| url != current);
+        if ui.add_enabled_ui(can_apply, |ui| secondary_small_btn(ui, "Apply", touch_sized)).inner.clicked() {
+            applied = parsed.ok();
+        }
+        if secondary_small_btn(ui, "Default", touch_sized).clicked() {
+            draft.clear();
+            if !current.is_empty() {
+                applied = Some(String::new());
+            }
+        }
+    });
+    ui.data_mut(|d| d.insert_temp(id, applied.clone().unwrap_or(draft)));
+    applied
 }
 
 fn setting_row(ui: &mut egui::Ui, narrow: bool, label: &str, body: impl FnOnce(&mut egui::Ui)) {

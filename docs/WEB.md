@@ -81,13 +81,15 @@ Stage the files without starting either new service. The web directory needs the
 ```bash
 set -e
 units=tools/web/services
+relay=mcp-relay
+[[ -d "$relay" ]] || relay=scripts  # extracted release
 haproxy -c -f "$units/router.cfg"
-node --check scripts/serve-mcp.mjs
-node --check scripts/mcp-relay.mjs
+node --check "$relay/serve-mcp.mjs"
+node --check "$relay/mcp-relay.mjs"
 node --check scripts/serve-web.mjs
 install -d /opt/rustudio-mcp /etc/rustudio /etc/systemd/system/rustudio-web.service.d
-install -m 0644 scripts/{serve-mcp,mcp-relay}.mjs /opt/rustudio-mcp/
-install -m 0644 scripts/{serve-web,mcp-relay,tc-udp-relay,rbx-ws-relay}.mjs /opt/rustudio-web/scripts/
+install -m 0644 "$relay"/{serve-mcp,mcp-relay}.mjs /opt/rustudio-mcp/
+install -m 0644 "$relay/mcp-relay.mjs" scripts/{serve-web,tc-udp-relay,rbx-ws-relay}.mjs /opt/rustudio-web/scripts/
 install -m 0644 "$units/router.cfg" /etc/rustudio/
 install -m 0644 "$units"/rustudio-{router,mcp}.service /etc/systemd/system/
 ```

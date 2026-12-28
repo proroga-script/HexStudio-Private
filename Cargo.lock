@@ -4684,6 +4684,7 @@ dependencies = [
  "toml",
  "tungstenite",
  "ureq",
+ "url",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "wayland-client",
