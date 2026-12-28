@@ -28,6 +28,7 @@ mod badges;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod bridge;
 mod bee;
+mod build;
 mod exec;
 mod import;
 #[cfg(not(target_arch = "wasm32"))]
@@ -266,6 +267,7 @@ impl Drop for ProfileGuard {
 }
 
 pub(crate) enum Op {
+    Capture(Box<build::vision::Capture>),
     /// Luau running; `side` None = the edit DataModel.
     /// `done`: the outcome and frames since (prints arrive a frame or two later).
     Eval { side: Option<rustudio_engine::runtime::Side>, id: u64, out_from: u64, done: Option<(J, u32)> },

@@ -16,20 +16,53 @@ pub struct ToolDef {
     /// group when the open place is a Team Create session.
     pub doc_write: bool,
     pub description: &'static str,
-    /// The `properties` of the input object schema, as JSON text.
-    pub props: &'static str,
+    /// JSON properties template, or None for the shared building schemas.
+    pub props: Option<&'static str>,
     pub required: &'static [&'static str],
 }
 
 const PATH: &str = r##"{"type": "string", "description": "An instance path as GetFullName gives it (\"Workspace.Map.Door\", \"game.ServerScriptService.Main\"; a name with dots or brackets is written [\"a.b\"]), or an id from get_tree (\"#1a2b…\")"}"##;
 
 macro_rules! tool {
+    ($name:literal, $group:ident, $write:literal, $doc:literal, $desc:literal, building, [$($req:literal),*]) => {
+        ToolDef { name: $name, group: Group::$group, write: $write, doc_write: $doc, description: $desc, props: None, required: &[$($req),*] }
+    };
     ($name:literal, $group:ident, $write:literal, $doc:literal, $desc:literal, $props:expr, [$($req:literal),*]) => {
-        ToolDef { name: $name, group: Group::$group, write: $write, doc_write: $doc, description: $desc, props: $props, required: &[$($req),*] }
+        ToolDef { name: $name, group: Group::$group, write: $write, doc_write: $doc, description: $desc, props: Some($props), required: &[$($req),*] }
     };
 }
 
 pub static TOOLS: &[ToolDef] = &[
+    tool!("capture_viewport", Read, false, false,
+        "UI-free offscreen PNG plus camera and world bounds. Presets fit the target to 80% of the frame. Front looks from -Z. An explicit camera_position overrides fitting. Does not move the editor camera.",
+        building, []),
+    tool!("capture_multiview", Read, false, false,
+        "One labeled FRONT, RIGHT, TOP, ISOMETRIC 2x2 PNG plus each camera pose. Even width and height describe the whole sheet.",
+        building, []),
+    tool!("inspect_scene", Read, false, false,
+        "Page the scene (Workspace by default), including the root. Full paths, ids, world AABBs, part properties, model pivots, CFrames and XYZ degrees.",
+        building, []),
+    tool!("inspect_instance", Read, false, false,
+        "Inspect a path or #id. Returns ClassName, hierarchy, world transform and world bounds where applicable, and building or lighting properties.",
+        building, ["path"]),
+    tool!("measure_spatial", Read, false, false,
+        "Measure two parts or groups in studs. Center distance, nearest solid primitive gap, B minus A alignment and world AABB gaps, overlaps and penetration per XYZ axis. Mesh parts use boxes.",
+        building, ["a","b"]),
+    tool!("get_lighting", Read, false, false,
+        "Read Lighting, fog, Sky, Atmosphere and all local lights in Workspace, with paths and ids.",
+        building, []),
+    tool!("set_lighting", Edit, true, true,
+        "Set Lighting properties, upsert or remove Atmosphere and Sky (null removes), and apply local light operations. One atomic undo step.",
+        building, []),
+    tool!("batch_mutate", Edit, true, true,
+        "Ordered atomic edits using paths or #ids. Create requires class and parent. Other operations require path. Reparent requires parent. Model PrimaryPart paths resolve after the batch. Returns changed paths, bounds, warnings and errors.",
+        building, ["operations"]),
+    tool!("build_hierarchy", Edit, true, true,
+        "Same transaction as batch_mutate. Create items may contain nested children with implicit create and parent. Use full paths for PrimaryPart.",
+        building, ["operations"]),
+    tool!("transform_group", Edit, true, true,
+        "Transform Model or Folder descendants in world space. Uniform scale and XYZ rotation about the pivot, then translation. Returns changed paths and bounds.",
+        building, ["path"]),
     // ---- read
     tool!("bee_inspect", Read, false, false,
         "Inspect a rig before animating (rig path/id, defaults to focused Clip Editor+ actor). Returns exact part names, parent joints, rest transforms, saved clips, actors, and active tracks, frames, markers and event module. Use get_tree to locate Models. Edit mode only.",
@@ -477,8 +510,14 @@ pub fn list() -> Vec<J> {
         .iter()
         .filter(|t| available_on_target(t.name))
         .map(|t| {
-            let props: J = serde_json::from_str(&t.props.replace("PATH", PATH).replace("VEC3", r#"{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3}"#)).expect("tool schema JSON");
+            let props: J = match t.props {
+                None => super::build::schema::properties(t.name),
+                Some(template) => serde_json::from_str(&template.replace("PATH", PATH).replace("VEC3", r#"{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3}"#)).expect("tool schema JSON"),
+            };
             let mut schema = json!({ "type": "object", "properties": props });
+            if t.props.is_none() {
+                schema["additionalProperties"] = json!(false);
+            }
             if !t.required.is_empty() {
                 schema["required"] = json!(t.required);
             }

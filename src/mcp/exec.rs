@@ -99,6 +99,9 @@ impl Editor {
         let r: R<Step> = match tool {
             "bee_inspect" | "bee_open" | "bee_edit" | "bee_sample" | "bee_seek" | "bee_clip" =>
                 self.mcp_writable().and_then(|_| self.mcp_bee(tool, a)).map(|j| ToolResult::text(j.to_string()).into()),
+            "inspect_scene" | "inspect_instance" | "measure_spatial" | "batch_mutate" | "build_hierarchy"
+            | "transform_group" | "get_lighting" | "set_lighting" | "capture_viewport" | "capture_multiview" =>
+                Ok(self.mcp_build(tool, a)),
             "session_info" => Ok(self.mcp_session_info().into()),
             "gpu_memory" => self.mcp_gpu_memory(a).map(Into::into),
             "mesh_cost" => self.mcp_mesh_cost(a).map(Into::into),
@@ -887,7 +890,9 @@ impl Editor {
             Some(false) => " (its name is fixed)",
             None => "",
         };
-        Ok(ToolResult::text(format!("Set {n} value(s){note} on {}", tree::path(&self.game.doc, r))))
+        let mut result = super::build::single_edit(&self.game.doc, r, false);
+        result.content.insert(0, json!({"type":"text","text":format!("Set {n} value(s){note} on {}", tree::path(&self.game.doc, r))}));
+        Ok(result)
     }
 
     /// An open script tab shows the new Source.
@@ -937,7 +942,7 @@ impl Editor {
         if self.game.doc.dom.get_by_ref(r).map(|i| i.parent()) != Some(parent) {
             return Err("The instance couldn't be made there".into());
         }
-        Ok(ToolResult::json(&json!({ "path": tree::path(&self.game.doc, r), "id": tree::id(r) })))
+        Ok(super::build::single_edit(&self.game.doc, r, true))
     }
 
     fn mcp_clone(&mut self, a: &J) -> R<ToolResult> {
@@ -949,17 +954,16 @@ impl Editor {
         let bytes = self.game.doc.copy(&[r]).ok_or_else(|| format!("{} can't be copied (a service?)", tree::path(&self.game.doc, r)))?;
         let refs = self.game.doc.paste(&bytes, parent, "Clone (MCP)");
         let c = *refs.first().ok_or("The copy couldn't be placed there")?;
-        Ok(ToolResult::json(&json!({ "path": tree::path(&self.game.doc, c), "id": tree::id(c) })))
+        Ok(super::build::single_edit(&self.game.doc, c, true))
     }
 
     fn mcp_delete(&mut self, a: &J) -> R<ToolResult> {
-        let paths: Vec<&str> = a.get("paths").and_then(|p| p.as_array()).map(|v| v.iter().filter_map(|x| x.as_str()).collect()).unwrap_or_default();
-        if paths.is_empty() {
-            return Err("paths: a list of instance paths".into());
-        }
+        let paths = a.get("paths").and_then(J::as_array).filter(|v| !v.is_empty())
+            .ok_or("paths: expected a non-empty list of instance paths")?;
         let mut refs = Vec::new();
         let mut errors = Vec::new();
-        for p in &paths {
+        for (index, value) in paths.iter().enumerate() {
+            let p = value.as_str().ok_or_else(|| format!("paths[{index}]: expected a string"))?;
             match self.mcp_resolve(p) {
                 Ok(r) if self.game.doc.can_edit_structure(r) => refs.push(r),
                 Ok(_) => errors.push(format!("{p}: can't be deleted (a service or the DataModel)")),
@@ -969,8 +973,15 @@ impl Editor {
         if !errors.is_empty() {
             return Err(format!("Nothing was deleted. {}", errors.join("; ")));
         }
-        let n = self.game.doc.remove(&refs);
-        Ok(ToolResult::text(format!("Deleted {n} instance(s) (with their descendants)")))
+        let doc = &mut self.game.doc;
+        let deleted: Vec<_> = doc.top_level(&refs).into_iter()
+            .flat_map(|root| doc.subtree(root)).map(|r| tree::path(doc, r)).collect();
+        let n = doc.remove(&refs);
+        let mut result = ToolResult::structured(json!({
+            "created":[], "updated":[], "deleted":deleted, "bounds":[], "warnings":[], "errors":[]
+        }));
+        result.content.insert(0, json!({"type":"text","text":format!("Deleted {n} instance(s) (with their descendants)")}));
+        Ok(result)
     }
 
     fn mcp_move(&mut self, a: &J) -> R<ToolResult> {
@@ -994,7 +1005,7 @@ impl Editor {
         if let Some(n) = name {
             self.game.doc.rename(r, n);
         }
-        Ok(ToolResult::json(&json!({ "path": tree::path(&self.game.doc, r), "id": tree::id(r) })))
+        Ok(super::build::single_edit(&self.game.doc, r, false))
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -2006,6 +2017,7 @@ impl Editor {
                 let shot = self.mcp_poll_shot_web(ctx, save.clone(), requested, settled, *asked, *after, readback);
                 shot.map(|r| self.mcp_shot_note(r, *aimed))
             }
+            Op::Capture(capture) => capture.poll(self, ctx),
             Op::Record(rec) => self.mcp_poll_record(ctx, rec),
             Op::Play { want } => {
                 let playing = self.game.play.is_some();
@@ -2292,6 +2304,7 @@ impl Editor {
             } else {
                 "The screenshot didn't come back"
             }),
+            Op::Capture(_) => ToolResult::error("Offscreen capture timed out"),
             Op::Record(_) => ToolResult::error(if self.app_suspended {
                 "The recording stopped because HexStudio is in the background; bring HexStudio to the foreground and retry"
             } else {
@@ -2604,6 +2617,7 @@ fn shot_result(w: u32, h: u32, mut rgba: Vec<u8>, save: Option<&Path>, settled: 
         return ToolResult::error(format!("PNG: {e}"));
     }
     ToolResult {
+        structured: None,
         content: vec![json!({ "type": "image", "data": base64(png.get_ref()), "mimeType": "image/png" }), json!({ "type": "text", "text": note })],
         is_error: false,
     }

@@ -302,6 +302,7 @@ pub struct Document {
     /// Ctrl+S saves a new version there, Play reports its ids.
     pub cloud: Option<CloudOrigin>,
     undo: Vec<Command>,
+    staged_changes: Option<Vec<Change>>,
     redo: Vec<Command>,
     /// Bumped on every change; the renderer and panels cache against it.
     pub revision: u64,
@@ -2708,6 +2709,7 @@ impl Document {
             title,
             cloud: None,
             undo: Vec::new(),
+            staged_changes: None,
             redo: Vec::new(),
             revision: 1,
             place_revision: 1,
@@ -5620,10 +5622,53 @@ impl Document {
         }
     }
 
+    /// Run ordinary, history-recording edits on a copy-on-write snapshot.
+    /// No journal, pending script edits, redo stack or selection on the live
+    /// document is touched on failure. Accumulate before applying UNDO_LIMIT.
+    /// The closure must use command setters, not raw DOM or live drag writes.
+    pub fn edit_atomically<T, E>(
+        &mut self,
+        label: &str,
+        edit: impl FnOnce(&mut Document) -> Result<T, E>,
+    ) -> Result<T, E> {
+        let mut stage = Self::empty();
+        stage.dom = self.dom.clone();
+        stage.limbo = self.limbo.clone();
+        stage.kind = self.kind;
+        stage.staged_changes = Some(Vec::new());
+        let result = edit(&mut stage)?;
+        let changes = stage.staged_changes.take().unwrap_or_default();
+        if !changes.is_empty() {
+            self.dom = stage.dom;
+            self.limbo = stage.limbo;
+            self.push(label, changes, None);
+            self.selection.retain(|r| self.dom.get_by_ref(*r).is_some());
+        }
+        Ok(result)
+    }
+
+    /// Clone without a file round trip. WeakDom remaps internal references
+    /// (including Model.PrimaryPart) and preserves external references.
+    pub fn clone_under(&mut self, source: Ref, parent: Ref) -> Option<Ref> {
+        if !self.can_edit_structure(source) || !self.exists(parent) {
+            return None;
+        }
+        let r = self.dom.clone_within(source);
+        self.dom.transfer_within(r, parent);
+        self.renew_script_guids(&[r]);
+        self.strip_cloned_ids(&[r]);
+        self.push("Clone", vec![Change::Create { r, parent }], None);
+        Some(r)
+    }
+
     /// Records an already-applied command. Commands with the same merge key
     /// within a short window fold together (dragging a number, typing).
     fn push(&mut self, label: impl Into<String>, changes: Vec<Change>, merge_key: Option<String>) {
         if changes.is_empty() {
+            return;
+        }
+        if let Some(staged) = &mut self.staged_changes {
+            staged.extend(changes);
             return;
         }
         for c in &changes {
