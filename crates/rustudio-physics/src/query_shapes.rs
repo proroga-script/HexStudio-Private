@@ -507,6 +507,16 @@ fn parry_pose(xf: &Xform, off: Mat3) -> rp::Pose {
     rp::Pose::from_parts(rv(xf.pos), rp::Rotation::from_xyzw(q.x, q.y, q.z, q.w))
 }
 
+/// Minimum surface gap between solid query primitives. Work relative to
+/// the first part to preserve small clearances far from the world origin.
+pub fn part_gap(a: &Xform, a_size: Vec3, a_kind: u8, b: &Xform, b_size: Vec3, b_kind: u8) -> Option<f32> {
+    let (sa, oa) = parry_shape(a_kind, a_size);
+    let (sb, ob) = parry_shape(b_kind, b_size);
+    let pa = parry_pose(&Xform { pos: Vec3::ZERO, ..*a }, oa);
+    let pb = parry_pose(&Xform { pos: b.pos - a.pos, ..*b }, ob);
+    parry::query::distance(&pa, &*sa, &pb, &*sb).ok().map(|d| d.distance).filter(|d| d.is_finite())
+}
+
 /// Whether two parts' true shapes overlap (GetPartsInPart).
 pub fn part_part(a: &Xform, a_size: Vec3, a_kind: u8, b: &Xform, b_size: Vec3, b_kind: u8) -> bool {
     part_part_tol(a, a_size, a_kind, b, b_size, b_kind, 0.0)

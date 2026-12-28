@@ -41,17 +41,33 @@ pub const CLIENT_IDLE: Duration = Duration::from_secs(10 * 60);
 pub struct ToolResult {
     pub content: Vec<J>,
     pub is_error: bool,
+    pub structured: Option<J>,
 }
 
 impl ToolResult {
+    /// MCP 2025-06-18 structured content plus text for older clients.
+    pub fn structured(value: J) -> Self {
+        let mut result = Self::text(value.to_string());
+        result.structured = Some(value);
+        result
+    }
+
+    pub fn rpc_result(&self) -> J {
+        let mut result = json!({ "content": self.content, "isError": self.is_error });
+        if let Some(value) = &self.structured {
+            result["structuredContent"] = value.clone();
+        }
+        result
+    }
+
     pub fn text(t: impl Into<String>) -> Self {
-        ToolResult { content: vec![json!({ "type": "text", "text": t.into() })], is_error: false }
+        ToolResult { structured: None, content: vec![json!({ "type": "text", "text": t.into() })], is_error: false }
     }
     pub fn json(v: &J) -> Self {
         Self::text(serde_json::to_string_pretty(v).unwrap_or_default())
     }
     pub fn error(t: impl Into<String>) -> Self {
-        ToolResult { content: vec![json!({ "type": "text", "text": t.into() })], is_error: true }
+        ToolResult { structured: None, content: vec![json!({ "type": "text", "text": t.into() })], is_error: true }
     }
     /// The first text item (for the activity log).
     pub fn summary(&self) -> String {
@@ -407,7 +423,7 @@ pub fn handle_message(msg: &J, info: &J, call: &mut dyn FnMut(&str, J) -> ToolRe
             }
             let args = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
             let r = call(name, args);
-            ok(json!({ "content": r.content, "isError": r.is_error }))
+            ok(r.rpc_result())
         }
         "resources/list" => ok(json!({ "resources": [] })),
         "prompts/list" => ok(json!({ "prompts": [] })),

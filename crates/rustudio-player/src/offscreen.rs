@@ -43,7 +43,7 @@ pub fn parse_device_scale(v: &str) -> Option<f32> {
 
 /// The wgpu device as eframe would make it (rustudio's limits and
 /// features: main.rs), without a surface.
-fn render_state(config: &egui_wgpu::WgpuConfiguration) -> Result<egui_wgpu::RenderState, String> {
+pub fn render_state(config: &egui_wgpu::WgpuConfiguration) -> Result<egui_wgpu::RenderState, String> {
     pollster::block_on(async {
         let instance = config.wgpu_setup.new_instance().await;
         egui_wgpu::RenderState::create(config, &instance, None, egui_wgpu::RendererOptions::default())

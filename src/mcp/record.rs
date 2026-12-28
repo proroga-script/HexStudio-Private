@@ -285,6 +285,7 @@ impl Album {
             }
         }
         ToolResult {
+            structured: None,
             content: vec![
                 json!({ "type": "image", "data": base64(png.get_ref()), "mimeType": "image/png" }),
                 json!({ "type": "text", "text": about.to_string() }),

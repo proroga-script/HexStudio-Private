@@ -63,6 +63,9 @@ pub fn id(r: Ref) -> String {
 pub fn split(path: &str) -> Result<Vec<String>, String> {
     let mut out = Vec::new();
     let mut rest = path.trim();
+    if rest.ends_with('.') {
+        return Err(format!("{path:?}: a path cannot end in a dot"));
+    }
     while !rest.is_empty() {
         if let Some(after) = rest.strip_prefix('[') {
             // ["quoted"]: a JSON string, then ].
@@ -74,6 +77,9 @@ pub fn split(path: &str) -> Result<Vec<String>, String> {
             let used = de.byte_offset();
             let tail = after[used..].trim_start();
             rest = tail.strip_prefix(']').ok_or_else(|| format!("{path:?}: missing ] after a quoted name"))?;
+            if !rest.is_empty() && !rest.starts_with(['.', '[']) {
+                return Err(format!("{path:?}: expected a dot or [ after a quoted name"));
+            }
             out.push(name);
             rest = rest.strip_prefix('.').unwrap_or(rest);
         } else {

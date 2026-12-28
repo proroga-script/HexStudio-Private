@@ -334,7 +334,7 @@ impl WebTransport {
         let response = json!({
             "jsonrpc": "2.0",
             "id": rpc_id,
-            "result": { "content": r.content, "isError": r.is_error },
+            "result": r.rpc_result(),
         });
         self.send_json(&json!({
             "type": "response",

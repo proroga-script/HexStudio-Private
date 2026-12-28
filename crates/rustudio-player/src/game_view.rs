@@ -6298,6 +6298,42 @@ impl Game {
         })
     }
 
+    /// Drain pending geometry and sky work even if the editor view is hidden.
+    /// Only wait on work that can make progress without a visible frame.
+    pub fn prepare_capture(&mut self, ctx: &egui::Context) -> bool {
+        self.scene.sync(&mut self.doc);
+        self.sync_view_draws(ctx);
+        self.sync_sky();
+        self.scene.has_deferred_sync() || self.scene_more || self.draw_cache.has_deferred()
+            || !self.draw_cache.waiting.is_empty() || self.textures.decoding()
+            || self.materials_busy() || self.lighting.sky_pending()
+    }
+
+    /// Draw the current scene from a temporary camera, without advancing
+    /// simulation, changing the editor viewport or painting any UI.
+    pub fn capture_view(
+        &mut self,
+        camera: rustudio_render::camera::Camera,
+        size: [u32; 2],
+        lines: &[LineVertex],
+        wireframe: bool,
+    ) -> Option<rustudio_render::render::FrameReadback> {
+        let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(size[0] as f32, size[1] as f32));
+        let quality = Some(rustudio_render::quality::Profile::at(21));
+        let original = std::mem::replace(&mut self.cam, camera);
+        let (globals, postfx, lights, shadows, sun_cascades) = self.frame_lighting_opts(rect, true, quality);
+        let camera = std::mem::replace(&mut self.cam, original);
+        self.renderer.as_mut()?.capture_frame(self.render_state.as_ref()?, size, &Frame {
+            globals, postfx, quality, cull_view_proj: camera.view_proj(rect),
+            fov_y: camera.vertical_fov_rad(rect.width() / rect.height()),
+            lights: if wireframe { &[] } else { &lights },
+            shadows: shadows && !wireframe, immediate_shadows: true, sun_cascades,
+            lines, sky: true, water: self.water_waves,
+            clouds: rustudio_render::clouds::look(&self.doc),
+            probe: None, wireframe, adorn: &[],
+        })
+    }
+
     fn frame_lighting_opts(
         &mut self,
         rect: Rect,

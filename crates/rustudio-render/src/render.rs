@@ -8653,6 +8653,9 @@ pub struct Renderer {
     reshade_view: Option<Box<crate::reshade::ViewEffects>>,
 }
 
+/// An asynchronously mapped RGBA8 frame, top row first.
+pub type FrameReadback = std::sync::mpsc::Receiver<Result<(u32, u32, Vec<u8>), String>>;
+
 #[derive(Default)]
 struct ExtraViewportTarget {
     #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
@@ -13503,8 +13506,43 @@ impl Renderer {
         id
     }
 
+    /// A surface-free inspection frame. Unlike a monitor this has no window
+    /// slot, UI or user ReShade chain. Queue the copy before restoring the
+    /// display, even on WebGPU where mapping completes on a later tick.
+    pub fn capture_frame(
+        &mut self,
+        rs: &egui_wgpu::RenderState,
+        size: [u32; 2],
+        frame: &Frame<'_>,
+    ) -> Option<FrameReadback> {
+        self.finish_frame(rs);
+        crate::render_thread::wait();
+        let mut target = ExtraViewportTarget::default();
+        self.swap_display(&mut target);
+        #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
+        let saved = self.reshade.take();
+        self.set_preserve_shadow_cache(true);
+        let rendered = self.render(rs, size, frame);
+        self.finish_frame(rs);
+        crate::render_thread::wait();
+        let pixels = rendered.and_then(|_| self.read_frame_async(rs));
+        self.set_preserve_shadow_cache(false);
+        #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
+        { self.reshade = saved; }
+        self.swap_display(&mut target);
+        if let Some(id) = target.texture_id {
+            rs.renderer.write().free_texture(&id);
+        }
+        pixels
+    }
+
     fn swap_monitor_target(&mut self, slot: u64) {
-        let entry = self.extra_viewports.entry(slot).or_default();
+        let mut entry = self.extra_viewports.remove(&slot).unwrap_or_default();
+        self.swap_display(&mut entry);
+        self.extra_viewports.insert(slot, entry);
+    }
+
+    fn swap_display(&mut self, entry: &mut ExtraViewportTarget) {
         std::mem::swap(&mut self.water_clock, &mut entry.water_clock);
         std::mem::swap(&mut self.target, &mut entry.target);
         std::mem::swap(&mut self.texture_id, &mut entry.texture_id);
