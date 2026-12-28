@@ -83,6 +83,18 @@ cylinders and the wedge vertices. Terrain contributes voxel bounds to framing.
 Measurements exclude terrain. Custom meshes, unions and trusses use their part
 boxes. AABB overlap alone does not prove that two shapes intersect.
 
+## Responsive ScreenGui audit
+
+Call `audit_ui` on each existing ScreenGui below StarterGui after creating or updating a menu/HUD. It runs the native GUI layout for six default device canvases (small Android portrait/landscape, notched phone, Android tablet, 720p and 1080p desktop). It does not change the place or its undo history. Custom dimensions are logical device points, not physical panel resolution. A Moto G or another device can be tested by supplying the actual viewport and safe-area insets.
+
+```json
+{"path":"StarterGui.Hud","viewports":[{"device":"samsung_galaxy_a06","orientation":"portrait"},{"width":800,"height":360,"safe_insets":[0,21,47,47],"touch":true},{"device":"hd_720"}]}
+```
+
+Use the returned issue paths, sizes and measured rectangles to decide what needs to change. A right-aligned control can use AnchorPoint (1,0.5) plus Position scale X=1 and a negative margin; a centered modal often uses (0.5,0.5) and scale (0.5,0.5). Prefer appropriate sizing/layout/composition and min/max constraints, not blanket conversion of offsets or anchors. Small touch controls and overlapping sibling controls are review suggestions, not definitive failures: intentionally stacked panels, full-screen effects and scrolling may extend outside a canvas.
+
+The audit is bounded (512 instances, 64 depth, six viewports, up to 128 issue details each). It doesn't execute scripts, inspect PlayerGui during Play, validate input behavior or model exact device notches not supplied. Use the actual Device Simulator and Roblox-client checks on target hardware for dynamic GUI states; font metrics may be provisional until the assets load. Run again with matching viewport after adjusting the UI.
+
 ## Capture
 
 `capture_viewport` and `capture_multiview` return a base64 MCP `image/png` item

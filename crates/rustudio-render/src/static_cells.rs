@@ -23,6 +23,8 @@ use egui_wgpu::wgpu;
 use glam::Vec3;
 use rbx_dom_weak::types::Ref;
 use rustudio_core::time::Instant;
+use rustc_hash::FxHashSet;
+use std::collections::BinaryHeap;
 use std::sync::mpsc;
 
 /// The smallest region a cell is given (slots).
@@ -61,6 +63,10 @@ pub(super) struct Cell {
 pub(super) struct Cells {
     pub(super) list: Vec<Cell>,
     index: std::collections::HashMap<[i32; 3], u32>,
+    /// Cells with pending draws or enough hidden slots to need compaction.
+    /// Keep them until applied (including while building) so an invalidated
+    /// worker result can be retried. Clean cells never enter the frame scan.
+    candidates: FxHashSet<u32>,
     /// Free regions by size class (log2 of their capacity).
     free: Vec<Vec<u32>>,
     results: (mpsc::Sender<Built>, mpsc::Receiver<Built>),
@@ -69,7 +75,76 @@ pub(super) struct Cells {
 
 impl Default for Cells {
     fn default() -> Self {
-        Cells { list: Vec::new(), index: Default::default(), free: Vec::new(), results: mpsc::channel(), in_flight: 0 }
+        Cells { list: Vec::new(), index: Default::default(), candidates: FxHashSet::default(), free: Vec::new(), results: mpsc::channel(), in_flight: 0 }
+    }
+}
+
+impl Cell {
+    fn needs_compaction(&self) -> bool {
+        self.hidden as usize >= rustudio_core::mech::STATIC_COMPACT_MIN
+            && u64::from(self.hidden) * 4 > u64::from(self.used)
+    }
+
+    fn needs_build(&self) -> bool {
+        self.pending > 0 || self.needs_compaction()
+    }
+
+    fn ready_to_build(&self, first: bool) -> bool {
+        !self.building
+            && ((self.pending > 0
+                && (first
+                    || self.pending >= rustudio_core::mech::PENDING_MAX
+                    || self.dirty_at.is_some_and(|t| {
+                        t.elapsed().as_secs_f32() >= rustudio_core::mech::STATIC_SETTLE_S
+                    })))
+                || self.needs_compaction())
+    }
+}
+
+impl Cells {
+    fn refresh_candidate(&mut self, cell: u32) {
+        if self.list[cell as usize].needs_build() {
+            self.candidates.insert(cell);
+        } else if self.candidates.remove(&cell) {
+            // Hash-set iteration visits capacity, not just live entries.
+            // Reclaim most of a bulk load's scheduling table as it settles.
+            let len = self.candidates.len();
+            let cap = self.candidates.capacity();
+            if cap > 1024 && len < cap / 4 {
+                self.candidates.shrink_to(len.saturating_mul(2).max(128));
+            }
+        }
+    }
+
+    /// Return at most the available worker slots, nearest-first. The heap
+    /// uses the same float ordering as the previous sort, with an explicit
+    /// cell-id tie breaker. Its allocation is independent of scene size.
+    fn nearest_due(&self, cam: Vec3, first: bool, slots: usize) -> Vec<u32> {
+        if slots == 0 || self.candidates.is_empty() {
+            return Vec::new();
+        }
+        let mut nearest: BinaryHeap<(u32, u32)> =
+            BinaryHeap::with_capacity(slots.min(self.candidates.len()));
+        let valid_camera = cam.is_finite();
+        for &id in &self.candidates {
+            let c = &self.list[id as usize];
+            if !c.ready_to_build(first) {
+                continue;
+            }
+            let distance = if valid_camera {
+                let centre = (Vec3::new(c.coord[0] as f32, c.coord[1] as f32, c.coord[2] as f32) + 0.5) * CELL;
+                centre.distance_squared(cam)
+            } else {
+                0.0
+            };
+            let key = (total_order_bits(distance), id);
+            if nearest.len() < slots {
+                nearest.push(key);
+            } else if nearest.peek().is_some_and(|&worst| key < worst) {
+                *nearest.peek_mut().expect("a full nonzero heap has a root") = key;
+            }
+        }
+        nearest.into_sorted_vec().into_iter().map(|(_, id)| id).collect()
     }
 }
 
@@ -202,6 +277,7 @@ impl StaticLayout {
         cell.pending += 1;
         cell.gen += 1;
         cell.dirty_at.get_or_insert_with(Instant::now);
+        self.cells.refresh_candidate(c);
     }
 
     /// A stationary pending mesh can become visible or change draw keys
@@ -220,13 +296,15 @@ impl StaticLayout {
         if item.cell == NO_CELL {
             return;
         }
-        let cell = &mut self.cells.list[item.cell as usize];
+        let c = item.cell;
+        let cell = &mut self.cells.list[c as usize];
         cell.members.remove(&r);
         if item.state == ItemState::Pending {
             cell.pending = cell.pending.saturating_sub(1);
         }
         cell.gen += 1;
         item.cell = NO_CELL;
+        self.cells.refresh_candidate(c);
     }
 
     /// A static item's slots draw nothing from the next frame on.
@@ -245,6 +323,9 @@ impl StaticLayout {
             if let Some(cell) = self.cells.list.get_mut(item.cell as usize) {
                 cell.hidden += 1;
             }
+        }
+        if (item.cell as usize) < self.cells.list.len() {
+            self.cells.refresh_candidate(item.cell);
         }
     }
 
@@ -337,31 +418,15 @@ impl Renderer {
             self.caster_gen += 1;
             self.caster_flushes += 1;
         }
-        // Cells to build: new parts settled (or the scene's first), or many
-        // of its slots hidden.
-        let first = self.st.batches.is_empty();
-        let settle = mech::STATIC_SETTLE_S;
-        let mut due: Vec<(f32, u32)> = self
-            .st
-            .cells
-            .list
-            .iter()
-            .enumerate()
-            .filter(|(_, c)| {
-                !c.building
-                    && ((c.pending > 0
-                        && (first
-                            || c.pending >= mech::PENDING_MAX
-                            || c.dirty_at.is_some_and(|t| t.elapsed().as_secs_f32() >= settle)))
-                        || (c.hidden as usize >= mech::STATIC_COMPACT_MIN && c.hidden * 4 > c.used))
-            })
-            .map(|(i, c)| {
-                let centre = (Vec3::new(c.coord[0] as f32, c.coord[1] as f32, c.coord[2] as f32) + 0.5) * CELL;
-                (if cam.is_finite() { centre.distance_squared(cam) } else { 0.0 }, i as u32)
-            })
-            .collect();
-        due.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
-        for (_, c) in due {
+        // No schedule scan while the worker queue is full or the budget is
+        // gone. Clean worlds have an empty candidate set even if they contain
+        // millions of parts spread over many original or now-empty cells.
+        let slots = mech::STATIC_CELL_BUILDS.saturating_sub(self.st.cells.in_flight);
+        if slots == 0 || started.elapsed() >= budget {
+            return rebuilt.len() as u64;
+        }
+        let due = self.st.cells.nearest_due(cam, self.st.batches.is_empty(), slots);
+        for c in due {
             if self.st.cells.in_flight >= mech::STATIC_CELL_BUILDS || started.elapsed() >= budget {
                 break;
             }
@@ -477,6 +542,7 @@ impl Renderer {
             o.slot += start;
         }
         cell.occluder_cells = b.occluder_cells;
+        self.st.cells.refresh_candidate(c as u32);
         new_batches.extend(b.batches.into_iter().map(|mut batch| {
             batch.start += start;
             batch
@@ -558,6 +624,78 @@ mod tests {
     fn row(pass: Pass, mesh: usize, x: f32, size: f32, owner: u32) -> Row {
         let raw = raw_at(x, size);
         Row { pass, key: (mesh, 0), radius: size * 0.866, raw, owner, draw: 0, occluder: None }
+    }
+
+    #[test]
+    fn clean_and_empty_cells_do_not_enter_schedule_candidates() {
+        let mut layout = StaticLayout::default();
+        for x in 0..1024 {
+            layout.cell_at(Vec3::new(x as f32 * CELL, 0.0, 0.0));
+        }
+        assert!(layout.cells.candidates.is_empty());
+        assert!(layout.cells.nearest_due(Vec3::ZERO, true, 64).is_empty());
+
+        let id = Ref::new();
+        let mut item = Item {
+            draws: Vec::new(),
+            state: ItemState::Pending,
+            moved: Instant::now(),
+            cell: NO_CELL,
+        };
+        layout.join(id, &mut item);
+        let c = item.cell;
+        assert_eq!(layout.cells.candidates.len(), 1);
+        assert_eq!(layout.cells.nearest_due(Vec3::ZERO, true, 64), vec![c]);
+        // Deletion before the pending draw settles leaves an empty cell.
+        layout.leave(id, &mut item);
+        assert!(layout.cells.candidates.is_empty());
+    }
+
+    #[test]
+    fn compaction_and_invalidated_build_remain_scheduled_until_clean() {
+        let mut layout = StaticLayout::default();
+        let c = layout.cell_at(Vec3::ZERO);
+        let min_hidden = rustudio_core::mech::STATIC_COMPACT_MIN as u32;
+        layout.cells.list[c as usize].used = min_hidden * 3;
+        layout.cells.list[c as usize].hidden = min_hidden - 1;
+        layout.cells.refresh_candidate(c);
+        assert!(layout.cells.candidates.is_empty());
+
+        // A removed static slot crosses the existing compaction threshold.
+        layout.cells.list[c as usize].hidden = min_hidden;
+        layout.cells.refresh_candidate(c);
+        assert_eq!(layout.cells.nearest_due(Vec3::ZERO, false, 64), vec![c]);
+        layout.cells.list[c as usize].building = true;
+        assert!(layout.cells.nearest_due(Vec3::ZERO, false, 64).is_empty());
+        assert!(layout.cells.candidates.contains(&c));
+        // A stale worker result clears building, but still needs a retry.
+        layout.cells.list[c as usize].building = false;
+        assert_eq!(layout.cells.nearest_due(Vec3::ZERO, false, 64), vec![c]);
+        layout.cells.list[c as usize].hidden = 0;
+        layout.cells.refresh_candidate(c);
+        assert!(layout.cells.candidates.is_empty());
+    }
+
+    #[test]
+    fn nearest_due_is_bounded_and_preserves_settle_rule() {
+        let mut layout = StaticLayout::default();
+        let mut ids = Vec::new();
+        for x in [9., 3., 1., 5., 6.] {
+            let c = layout.cell_at(Vec3::new(x * CELL, 0., 0.));
+            layout.cells.list[c as usize].pending = rustudio_core::mech::PENDING_MAX;
+            layout.cells.refresh_candidate(c);
+            ids.push(c);
+        }
+        let cam = Vec3::splat(0.5 * CELL);
+        assert!(layout.cells.nearest_due(cam, false, 0).is_empty());
+        assert_eq!(layout.cells.nearest_due(cam, false, 2), vec![ids[2], ids[1]]);
+        // A newly-pending cell below the threshold is not due outside the first build.
+        layout.cells.list[ids[2] as usize].pending = 1;
+        layout.cells.list[ids[2] as usize].dirty_at = None;
+        assert_eq!(layout.cells.nearest_due(cam, false, 2), vec![ids[1], ids[3]]);
+        assert_eq!(layout.cells.nearest_due(cam, true, 2), vec![ids[2], ids[1]]);
+        // Infinite/NaN camera retains the prior all-zero fallback, with stable ID ties.
+        assert_eq!(layout.cells.nearest_due(Vec3::splat(f32::NAN), true, 2), vec![ids[0], ids[1]]);
     }
 
     #[test]

@@ -4,6 +4,7 @@ mod edit;
 mod properties;
 pub(super) mod schema;
 mod spatial;
+mod ui_audit;
 #[cfg(test)]
 mod tests;
 pub(super) mod vision;
@@ -121,6 +122,7 @@ impl Editor {
                 spatial::inspect(&self.game.doc, a, tool == "inspect_scene").map(|j| ToolResult::structured(j).into())
             }
             "measure_spatial" => spatial::measure(&self.game.doc, a).map(|j| ToolResult::structured(j).into()),
+            "audit_ui" => ui_audit::audit(&self.game.doc, a).map(|j| ToolResult::structured(j).into()),
             "get_lighting" => fields(a, &[])
                 .and_then(|_| properties::lighting(&self.game.doc))
                 .map(|j| ToolResult::structured(j).into()),
