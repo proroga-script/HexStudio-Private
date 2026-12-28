@@ -102,6 +102,43 @@ pub fn fallback_mcp_url(session_id: &str) -> String {
     format!("{origin}/__mcp/{session_id}")
 }
 
+/// A custom relay receives the registration token. Only accept a complete HTTPS
+/// origin, never credentials, an endpoint path, or a partial edit.
+pub fn normalize_relay_url(input: &str) -> Result<String, &'static str> {
+    const INVALID: &str = "Enter an HTTPS origin such as https://relay.example.org";
+    let input = input.trim();
+    if input.is_empty() {
+        return Ok(String::new());
+    }
+    let (_, authority) = input.split_once("://").ok_or(INVALID)?;
+    let authority = authority.strip_suffix('/').unwrap_or(authority);
+    if authority.contains(['/', '\\', '@', '?', '#']) || authority.chars().any(char::is_whitespace) {
+        return Err(INVALID);
+    }
+    let url = url::Url::parse(input).map_err(|_| INVALID)?;
+    if url.scheme() != "https" || !url.has_host() || url.port() == Some(0) {
+        return Err(INVALID);
+    }
+    Ok(url.origin().ascii_serialization())
+}
+
+pub fn configured_ws_url(setting: &str) -> Result<String, &'static str> {
+    let origin = normalize_relay_url(setting)?;
+    Ok(match origin.strip_prefix("https://") {
+        Some(host) => format!("wss://{host}/__mcp_ws"),
+        None => relay_ws_url(),
+    })
+}
+
+pub fn configured_mcp_url(setting: &str, session: &str) -> Option<String> {
+    let origin = normalize_relay_url(setting).ok()?;
+    Some(if origin.is_empty() {
+        fallback_mcp_url(session)
+    } else {
+        format!("{origin}/__mcp/{session}")
+    })
+}
+
 fn configure_stream(stream: &mut MaybeTlsStream<TcpStream>) {
     let configure_tcp = |tcp: &TcpStream| {
         let _ = tcp.set_nodelay(true);
@@ -166,7 +203,8 @@ fn relay_worker(
         }
         log::info!(target: "rustudio::mcp", "relay connecting (sid={sid_tag}, attempt={attempt})");
 
-        let conn = tungstenite::connect(&ws_url);
+        // Never follow a redirect to another host or plaintext before sending the token.
+        let conn = tungstenite::client::connect_with_config(&ws_url, None, 0);
         let mut ws = match conn {
             Ok((mut ws, _)) => {
                 configure_stream(ws.get_mut());
@@ -622,7 +660,8 @@ impl WebTransport {
     ) -> Self {
         let shared = Arc::new(Mutex::new(SharedState {
             state: WebState::Connecting,
-            mcp_url: Some(fallback_mcp_url(&session_id)),
+            // Mcp::url derives the fallback from the saved origin until registration.
+            mcp_url: None,
             incoming_jobs: VecDeque::new(),
             auth_requests: VecDeque::new(),
             clients: Vec::new(),
@@ -748,6 +787,72 @@ impl WebTransport {
 mod tests {
     use super::*;
     use std::net::TcpListener;
+
+    #[test]
+    fn mobile_relay_origin_drives_both_endpoints() {
+        let custom = "  https://Relay.Example.org:8443/  ";
+        assert_eq!(normalize_relay_url(custom).unwrap(), "https://relay.example.org:8443");
+        assert_eq!(configured_ws_url(custom).unwrap(), "wss://relay.example.org:8443/__mcp_ws");
+        assert_eq!(configured_mcp_url(custom, "session1").unwrap(), "https://relay.example.org:8443/__mcp/session1");
+        assert_eq!(configured_ws_url("").unwrap(), relay_ws_url());
+        assert_eq!(configured_mcp_url("", "session1").unwrap(), fallback_mcp_url("session1"));
+        for invalid in ["http://host", "wss://host", "https://", "https://a@host", "https://host/path",
+                        "https://host?key", "https://host/#x", "https://host:99999", "https://a b"] {
+            assert!(configured_ws_url(invalid).is_err(), "{invalid}");
+            assert!(configured_mcp_url(invalid, "session1").is_none());
+        }
+    }
+
+    /// Exercise the real mobile transport against the standalone Node server.
+    #[test]
+    #[ignore = "start mcp-relay/serve-mcp.mjs first (see mcp-relay/README.md)"]
+    fn standalone_relay_bearer_round_trip() {
+        let port = std::env::var("MCP_TEST_PORT").unwrap_or_else(|_| "8090".into()).parse::<u16>().unwrap();
+        let host = format!("127.0.0.1:{port}");
+        let session = crate::mcp::settings::new_session_id();
+        let token = crate::mcp::settings::new_token();
+        let transport = WebTransport::start_with_url(
+            format!("ws://{host}/__mcp_ws"),
+            session.clone(),
+            token.clone(),
+            true,
+            json!({ "title": "Relay test" }),
+            egui::Context::default(),
+        );
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while transport.state() != WebState::Connected {
+            assert!(Instant::now() < deadline, "{:?}", transport.state());
+            thread::sleep(Duration::from_millis(10));
+        }
+
+        let agent = ureq::Agent::config_builder()
+            .proxy(None)
+            .http_status_as_error(false)
+            .timeout_global(Some(Duration::from_secs(5)))
+            .build()
+            .new_agent();
+        let post = |secret: &str, message: J| {
+            agent.post(format!("http://{host}/__mcp/{session}"))
+                .header("Authorization", format!("Bearer {secret}"))
+                .send_json(message).unwrap()
+        };
+        let init = json!({
+            "jsonrpc": "2.0", "id": 1, "method": "initialize",
+            "params": { "protocolVersion": "2025-06-18", "clientInfo": { "name": "Relay test" } }
+        });
+        assert_eq!(post("wrong", init.clone()).status(), 401);
+        let mut response = post(&token, init);
+        assert_eq!(response.status(), 200);
+        assert!(response.headers().contains_key("Mcp-Session-Id"));
+        assert_eq!(response.headers()["Mcp-Protocol-Version"], "2025-06-18");
+        let rpc: J = response.body_mut().read_json().unwrap();
+        assert_eq!(rpc["result"]["serverInfo"]["title"], "HexStudio");
+
+        let mut response = post(&token, json!({ "jsonrpc": "2.0", "id": "tools", "method": "tools/list" }));
+        let rpc: J = response.body_mut().read_json().unwrap();
+        assert_eq!(rpc["id"], "tools");
+        assert!(rpc["result"]["tools"].as_array().unwrap().iter().any(|t| t["name"] == "capture_viewport"));
+    }
 
     #[test]
     fn native_relay_registers_handles_oauth_and_tool_calls() {

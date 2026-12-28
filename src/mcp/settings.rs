@@ -135,6 +135,9 @@ pub struct McpSettings {
     pub port: u16,
     /// Stable per-browser session id used for the Web MCP relay URL (`/__mcp/<session_id>`).
     pub session_id: String,
+    /// Native mobile HTTPS origin. Empty keeps the built-in relay and environment overrides.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub relay_url: String,
     /// Calls must carry `Authorization: Bearer <token>` (or OAuth 2.1 on Web).
     pub require_token: bool,
     pub token: String,
@@ -148,6 +151,7 @@ impl Default for McpSettings {
             enabled: false,
             port: DEFAULT_PORT,
             session_id: String::new(),
+            relay_url: String::new(),
             require_token: true,
             token: String::new(),
             groups: Groups::default(),
@@ -352,6 +356,7 @@ mod tests {
         let mut s = McpSettings::load(None);
         s.enabled = true;
         s.port = 45000;
+        s.relay_url = "https://relay.example.org".into();
         s.groups.live = true;
         s.confirm = Confirm::Writes;
         s.save(&file).unwrap();
@@ -365,6 +370,7 @@ mod tests {
         // Unknown or missing keys fall back to defaults.
         std::fs::write(&file, r#"{"enabled": true, "future": 1}"#).unwrap();
         let partial = McpSettings::load(Some(&file));
+        assert!(partial.relay_url.is_empty());
         assert!(partial.enabled && partial.port == DEFAULT_PORT && partial.token.len() == 32);
         assert_eq!(partial, McpSettings::load(Some(&file)), "migration must keep the same relay URL and token");
         std::fs::write(&file, "{invalid").unwrap();

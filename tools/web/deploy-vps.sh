@@ -100,7 +100,7 @@ EOF
     rsync -az --delete \
       "$ROOT/scripts/serve-web.mjs" \
       "$ROOT/scripts/tc-udp-relay.mjs" \
-      "$ROOT/scripts/mcp-relay.mjs" \
+      "$ROOT/mcp-relay/mcp-relay.mjs" \
       "$ROOT/scripts/rbx-ws-relay.mjs" \
       "$ROOT/web/mobile.html" \
       "${HOST}:${INSTALL_DIR}/scripts/"

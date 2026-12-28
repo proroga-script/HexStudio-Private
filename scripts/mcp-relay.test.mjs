@@ -7,6 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createMcpRelay, isAllowedRedirectUri, isPublicMetadataAddress } from "./mcp-relay.mjs";
+import "../mcp-relay/relay.test.mjs";
 
 test("Metadata resolution accepts only public destination addresses", () => {
   for (const address of ["127.0.0.1", "::1", "10.0.0.1", "192.0.2.1", "fe80::1", "2001:db8::1", "not an address"]) {

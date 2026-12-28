@@ -33,10 +33,10 @@ rsync -a \
   "$DIST_DIR/" "$PKG/dist/"
 
 cp -r "$ROOT/tools/web/services" "$PKG/services"
-cp "$ROOT/scripts/serve-mcp.mjs" "$PKG/scripts/"
+cp "$ROOT/mcp-relay/serve-mcp.mjs" "$PKG/scripts/"
 cp "$ROOT/scripts/serve-web.mjs" "$PKG/scripts/"
 cp "$ROOT/scripts/tc-udp-relay.mjs" "$PKG/scripts/"
-cp "$ROOT/scripts/mcp-relay.mjs" "$PKG/scripts/"
+cp "$ROOT/mcp-relay/mcp-relay.mjs" "$PKG/scripts/"
 cp "$ROOT/scripts/rbx-ws-relay.mjs" "$PKG/scripts/"
 cp "$ROOT/scripts/build-web-bundle.py" "$PKG/scripts/"
 cp "$ROOT/web/mobile.html" "$PKG/scripts/"

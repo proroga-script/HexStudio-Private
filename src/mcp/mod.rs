@@ -576,10 +576,13 @@ impl Mcp {
         }
         #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
         {
-            self.web
-                .as_ref()
-                .and_then(|w| w.mcp_url())
-                .or_else(|| Some(web_transport::fallback_mcp_url(&self.settings.session_id)))
+            if let Some(url) = self.web.as_ref().and_then(|w| w.mcp_url()) {
+                return Some(url);
+            }
+            #[cfg(target_arch = "wasm32")]
+            return Some(web_transport::fallback_mcp_url(&self.settings.session_id));
+            #[cfg(any(target_os = "ios", target_os = "android"))]
+            native_relay::configured_mcp_url(&self.settings.relay_url, &self.settings.session_id)
         }
     }
 
@@ -674,13 +677,32 @@ impl Mcp {
             self.stop_server();
         }
         if want && self.web.is_none() && self.error.is_none() {
-            self.web = Some(web_transport::WebTransport::start(
+            #[cfg(any(target_os = "ios", target_os = "android"))]
+            let ws_url = match native_relay::configured_ws_url(&self.settings.relay_url) {
+                Ok(url) => url,
+                Err(reason) => {
+                    self.error = Some(reason.into());
+                    return;
+                }
+            };
+            #[cfg(any(target_os = "ios", target_os = "android"))]
+            let transport = native_relay::WebTransport::start_with_url(
+                ws_url,
                 self.settings.session_id.clone(),
                 self.settings.token.clone(),
                 self.settings.require_token,
                 info.clone(),
                 ctx.clone(),
-            ));
+            );
+            #[cfg(target_arch = "wasm32")]
+            let transport = web_transport::WebTransport::start(
+                self.settings.session_id.clone(),
+                self.settings.token.clone(),
+                self.settings.require_token,
+                info.clone(),
+                ctx.clone(),
+            );
+            self.web = Some(transport);
         } else if !want && self.web.is_some() {
             self.stop_server();
         }
