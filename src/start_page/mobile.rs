@@ -773,25 +773,11 @@ impl Editor {
                         Layout::left_to_right(Align::Center),
                         |ui| {
                             ui.set_min_width(brand_w);
-                            crate::icons::logo(ui, 26.0);
-                            ui.add_space(6.0);
-                            ui.label(
-                                RichText::new("HexStudio")
-                                    .size(17.5)
-                                    .strong()
-                                    .color(theme::text()),
-                            );
+                            self.launcher_back_button(ui);
                         },
                     );
                 } else {
-                    crate::icons::logo(ui, if compact { 24.0 } else { 26.0 });
-                    ui.add_space(6.0);
-                    ui.label(
-                        RichText::new("HexStudio")
-                            .size(if compact { 16.0 } else { 17.5 })
-                            .strong()
-                            .color(theme::text()),
-                    );
+                    self.launcher_back_button(ui);
                 }
 
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {

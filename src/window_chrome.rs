@@ -89,6 +89,10 @@ pub const WIDTH: f32 = BUTTON_WIDTH * 3.0;
 
 /// Returns true on close so the caller can use the regular unsaved-work checks.
 pub fn buttons(ui: &Ui, height: f32) -> bool {
+    caption_buttons(ui, height, false)
+}
+
+pub(crate) fn caption_buttons(ui: &Ui, height: f32, monochrome: bool) -> bool {
     let ctx = ui.ctx();
     let screen = ctx.content_rect();
     let maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
@@ -116,14 +120,16 @@ pub fn buttons(ui: &Ui, height: f32) -> bool {
         let hot = response.hovered() || response.is_pointer_button_down_on();
         let painter = ui.painter();
         if hot {
-            let fill = if index == 2 {
+            let fill = if monochrome {
+                Color32::from_gray(39)
+            } else if index == 2 {
                 Color32::from_rgb(196, 43, 28)
             } else {
                 theme::hover_bg()
             };
             painter.rect_filled(rect, 0.0, fill);
         }
-        let color = if hot && index == 2 {
+        let color = if monochrome || (hot && index == 2) {
             Color32::WHITE
         } else {
             theme::text()
