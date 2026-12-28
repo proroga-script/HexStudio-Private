@@ -1,5 +1,5 @@
-//! The Start Page: what Studio shows when no place is open. One scrolling
-//! page holds everything: template cards for a new place, the experiences
+//! The launcher appears when no place is open. Its Library is a scrolling
+//! page with template cards for a new place, the experiences
 //! recently opened from Roblox, My Experiences, Shared with Me, one section
 //! per group, and the files opened from disk. The search box filters all of
 //! it; the sidebar jumps to a section; headers collapse. Plus an open-by-ID
@@ -33,8 +33,10 @@ use rustudio_engine::theme;
 use template_prefs::{Custom, Entry, TemplatePrefs};
 use templates::{Kind, Source, TemplateInfo};
 
+mod black_hole;
 mod builtin;
 mod group_cache;
+mod launcher;
 pub mod layout_prefs;
 mod mobile;
 mod recent_files;
@@ -89,6 +91,7 @@ struct OpeningTemplate {
 }
 
 pub struct StartPage {
+    launcher: launcher::Launcher,
     pub visible: bool,
     /// The document that was open when the page came up: another one means
     /// something was opened, so the page goes away.
@@ -205,6 +208,7 @@ impl Default for StartPage {
     fn default() -> Self {
         let (tx, rx) = channel();
         StartPage {
+            launcher: Default::default(),
             visible: false,
             doc_id: 0,
             layout: StartPagePrefs::load(),
@@ -435,6 +439,7 @@ impl StartPage {
         if matches!(name, "templates" | "recent" | "mine" | "shared" | "files") || group_id(name).is_some() {
             self.jump = Some(name.to_string());
         }
+        self.launcher.library = self.jump.is_some() || matches!(name, "groups" | "home");
         match name {
             "recent" => self.mobile_tab = MobileTab::Recent,
             "mine" => self.mobile_tab = MobileTab::Mine,
@@ -462,6 +467,8 @@ pub(super) fn signed_out() -> String {
 impl Editor {
     /// Shows the Start Page (startup with nothing to open, File > Close Place).
     pub fn show_start_page(&mut self) {
+        self.start.launcher = launcher::Launcher::default();
+        self.start.launcher.library = self.harness.ui_shots.is_some();
         self.start.visible = true;
         self.start.doc_id = self.game.doc.id;
         self.start.url_error = None;
@@ -960,7 +967,9 @@ impl Editor {
         let touch = cfg!(any(target_os = "android", target_os = "ios")) || rustudio_core::rustudio_settings::mobile_ui();
         let narrow = screen.width() < 680.0;
 
-        if touch || narrow {
+        if !self.start.launcher.library {
+            self.launcher_ui(ui, insets, touch, &mut todo);
+        } else if touch || narrow {
             self.start_mobile_ui(ui, screen, insets, ime_h, &mut todo);
         } else {
             let clamp_i8 = |v: f32| v.clamp(0.0, 120.0).round() as i8;
@@ -1202,6 +1211,10 @@ impl Editor {
         let elapsed = o.started.elapsed().as_secs_f32();
         let parsing = self.start.opened.is_some() || self.start.opened_custom.is_some();
         o.painted = true;
+        if !self.start.launcher.library {
+            launcher::opening(ctx, &name, parsing);
+            return;
+        }
         let icon = (universe_id != 0).then(|| self.start.icons.get(&universe_id)).flatten().cloned();
         let modal_w = (ctx.content_rect().width() - 48.0).clamp(240.0, 360.0);
         egui::Modal::new(egui::Id::new("start_opening_modal"))
@@ -1471,12 +1484,7 @@ impl Editor {
     fn start_nav(&mut self, ui: &mut egui::Ui, touch: bool, todo: &mut Vec<Do>) {
         ui.spacing_mut().item_spacing.y = if touch { 4.0 } else { 2.0 };
         let w = ui.available_width();
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 8.0;
-            ui.add_space(10.0);
-            crate::icons::logo(ui, 40.0);
-            ui.label(RichText::new("HexStudio").size(22.0).strong().color(theme::text()));
-        });
+        self.launcher_back_button(ui);
         ui.add_space(11.0);
         let btn_h = if touch { 38.0 } else { 34.0 };
         let big = |ui: &mut egui::Ui, text: &str, fill: Color32| {

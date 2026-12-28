@@ -6287,6 +6287,11 @@ impl eframe::App for RustudioApp {
                 });
             }
             self.egui_ctx = Some(ctx_clone);
+            // Present the first frame before the synchronous plugin tick.
+            // Offscreen harnesses call frame() directly and never wait here.
+            if self.ed.begin_launcher(ui) {
+                return;
+            }
         }
         crate::present_trace::mark("ui0");
         self.frame(ui);
@@ -7196,7 +7201,6 @@ impl RustudioApp {
                 ctx.request_repaint();
             }
             ed.generator_floating_popovers_ui(&ctx);
-        crate::christmas::paint_overlay(&ctx);
             finish_mobile_ime_and_clipboard(&ctx);
             #[cfg(target_arch = "wasm32")]
             self.sync_web_unsaved_guard();

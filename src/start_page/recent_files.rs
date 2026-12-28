@@ -39,12 +39,12 @@ pub(super) struct FileCard {
     pub name: String,
     pub sub: String,
     pub badge: String,
-    exists: bool,
-    is_dir: bool,
+    pub(super) exists: bool,
+    pub(super) is_dir: bool,
 }
 
 impl FileCard {
-    fn new(file: &Path) -> Self {
+    pub(super) fn new(file: &Path) -> Self {
         let metadata = file.metadata().ok();
         let exists = metadata.is_some();
         let is_dir = metadata.is_some_and(|m| m.is_dir());
@@ -103,6 +103,16 @@ impl Editor {
         }
         let resp = draw(ui, &item, tex);
         ui.set_opacity(opacity);
+        self.recent_file_actions(resp, file, &item, todo);
+    }
+
+    pub(super) fn recent_file_actions(
+        &mut self,
+        resp: egui::Response,
+        file: &Path,
+        item: &FileCard,
+        todo: &mut Vec<Do>,
+    ) {
         let resp = resp.on_hover_text(file.display().to_string());
         let mut open = item.exists && resp.clicked();
         resp.context_menu(|ui| {
