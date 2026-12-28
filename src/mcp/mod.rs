@@ -30,6 +30,7 @@ pub mod bridge;
 mod bee;
 mod build;
 mod exec;
+pub(crate) mod feedback;
 mod import;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) use exec::base64;
@@ -351,6 +352,7 @@ pub struct Mcp {
     /// Why the server isn't listening (port taken, …).
     pub error: Option<String>,
     pub activity: VecDeque<Activity>,
+    pub(crate) ready_feedback: feedback::ReadyFeedback,
     pub(crate) pending: Vec<Pending>,
     /// Calls waiting for the person: (job, activity id, asked at).
     pub(crate) confirm: VecDeque<(Job, u64, Instant)>,
@@ -392,6 +394,7 @@ impl Default for Mcp {
             auth_requests: VecDeque::new(),
             error: None,
             activity: VecDeque::new(),
+            ready_feedback: feedback::ReadyFeedback::default(),
             pending: Vec::new(),
             confirm: VecDeque::new(),
             panel_open: false,
@@ -504,6 +507,22 @@ impl Mcp {
 
     pub fn wanted(&self) -> bool {
         self.settings.enabled || self.env_port.is_some()
+    }
+
+    /// On mobile/Web, "ready" means the remote relay acknowledged the
+    /// session registration, not merely that the loopback port is listening.
+    fn transport_ready(&self) -> bool {
+        if !self.wanted() || self.error.is_some() {
+            return false;
+        }
+        #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+        {
+            self.web.as_ref().is_some_and(|w| matches!(w.state(), web_transport::WebState::Connected))
+        }
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+        {
+            self.port().is_some()
+        }
     }
 
     /// True when MCP has an active transport or pending work that should keep
@@ -819,6 +838,14 @@ impl crate::app::Editor {
         {
             let info = self.mcp_session_json(0);
             self.mcp.sync_server_web(ctx, &info);
+        }
+        let ready = self.mcp.transport_ready();
+        let visible = !self.app_suspended && ctx.input(|i| i.focused);
+        if self.mcp.ready_feedback.observe(ready, visible, ctx.time()) {
+            if self.mcp.settings.connection_sound {
+                feedback::play(feedback::Cue::Ready);
+            }
+            ctx.request_repaint();
         }
         self.mcp.output.sync(&self.game.log, self.game.log_drained);
         let rev = (self.game.doc.id, self.game.doc.revision);

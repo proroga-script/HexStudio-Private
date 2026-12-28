@@ -64,7 +64,8 @@ fn plasma(radius: f32, arc: f32) -> f32 {
     let pixel = 1. / (view.radius * view.scale);
     let sky = point * (1. - .36 / max(1., r*r));
     let drift = view.time * vec2f(.95, -.38);
-    var light = stars(sky + drift, 32.) + .54 * stars(sky * .8 + drift * .45, 17.);
+    let starlight = stars(sky + drift, 32.) + .54 * stars(sky * .8 + drift * .45, 17.);
+    var light = starlight;
     let edge = r - 1.;
     let beam = 1. + .48 * x / max(r, .1);
     light += .13 * exp2(-abs(edge) * 2.8) * beam;
@@ -101,7 +102,20 @@ fn plasma(radius: f32, arc: f32) -> f32 {
     let side = smoothstep(0., .27, uv.x);
     let ends = smoothstep(0., .16, min(uv.y, 1. - uv.y));
     let fade = mix(side * smoothstep(0., .13, uv.y), ends, view.stacked);
-    let value = min(light, 1.) * fade;
-    let color = select(value, pow(value, 2.2), view.srgb > .5);
-    return vec4f(vec3f(color), 1.);
+    // Art-directed thermal palette instead of a monochrome brightness pass.
+    // Hot amber on the left, blue-white on the opposite edge, violet in
+    // the distant accretion strands. Keep stars independent and neutral.
+    // Reuse the existing light field: no extra textures, loops, passes or
+    // high-frequency noise on a mobile GPU.
+    let warm = 1. - smoothstep(-.75, .35, x);
+    let thermal = mix(vec3f(.30, .59, 1.0), vec3f(1.0, .48, .13), warm);
+    let violet = .60 * smoothstep(.08, .56, edge);
+    let outer = mix(thermal, vec3f(.65, .36, 1.0), violet);
+    let photon = .72 * exp2(-abs(edge) * 47.);
+    let tint = mix(outer, vec3f(.96, .98, 1.0), photon);
+    let visible_stars = starlight * smoothstep(-pixel, pixel, edge);
+    let emission = max(0., light - visible_stars);
+    let value = min(vec3f(1.), (visible_stars * vec3f(.87, .92, 1.) + emission * tint) * fade);
+    let color = select(value, pow(value, vec3f(2.2)), view.srgb > .5);
+    return vec4f(color, 1.);
 }

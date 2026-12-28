@@ -132,6 +132,8 @@ impl Groups {
 #[serde(default)]
 pub struct McpSettings {
     pub enabled: bool,
+    /// Original one-shot sound on genuine transport readiness (native app).
+    pub connection_sound: bool,
     pub port: u16,
     /// Stable per-browser session id used for the Web MCP relay URL (`/__mcp/<session_id>`).
     pub session_id: String,
@@ -149,6 +151,7 @@ impl Default for McpSettings {
     fn default() -> Self {
         McpSettings {
             enabled: false,
+            connection_sound: true,
             port: DEFAULT_PORT,
             session_id: String::new(),
             relay_url: String::new(),
@@ -355,6 +358,7 @@ mod tests {
         let file = dir.join("mcp.json");
         let mut s = McpSettings::load(None);
         s.enabled = true;
+        s.connection_sound = false;
         s.port = 45000;
         s.relay_url = "https://relay.example.org".into();
         s.groups.live = true;
@@ -371,6 +375,7 @@ mod tests {
         std::fs::write(&file, r#"{"enabled": true, "future": 1}"#).unwrap();
         let partial = McpSettings::load(Some(&file));
         assert!(partial.relay_url.is_empty());
+        assert!(partial.connection_sound, "older settings get the default cue");
         assert!(partial.enabled && partial.port == DEFAULT_PORT && partial.token.len() == 32);
         assert_eq!(partial, McpSettings::load(Some(&file)), "migration must keep the same relay URL and token");
         std::fs::write(&file, "{invalid").unwrap();

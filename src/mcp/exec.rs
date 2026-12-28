@@ -100,7 +100,7 @@ impl Editor {
             "bee_inspect" | "bee_open" | "bee_edit" | "bee_sample" | "bee_seek" | "bee_clip" =>
                 self.mcp_writable().and_then(|_| self.mcp_bee(tool, a)).map(|j| ToolResult::text(j.to_string()).into()),
             "inspect_scene" | "inspect_instance" | "measure_spatial" | "batch_mutate" | "build_hierarchy"
-            | "transform_group" | "get_lighting" | "set_lighting" | "capture_viewport" | "capture_multiview" =>
+            | "transform_group" | "get_lighting" | "set_lighting" | "capture_viewport" | "capture_multiview" | "audit_ui" =>
                 Ok(self.mcp_build(tool, a)),
             "session_info" => Ok(self.mcp_session_info().into()),
             "gpu_memory" => self.mcp_gpu_memory(a).map(Into::into),

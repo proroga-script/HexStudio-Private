@@ -8,6 +8,10 @@ pub(crate) fn properties(tool: &str) -> J {
     match tool {
         "inspect_instance" => return json!({"path":path}),
         "get_lighting" => return json!({}),
+        "audit_ui" => return json!({"path":path,"viewports":{"type":"array","minItems":1,"maxItems":6,"items":{"oneOf":[
+            {"type":"object","required":["device"],"additionalProperties":false,"properties":{"device":{"type":"string","description":"Device Simulator preset ID, e.g. samsung_galaxy_a06"},"orientation":{"enum":["landscape","portrait"]}}},
+            {"type":"object","required":["width","height"],"additionalProperties":false,"properties":{"width":{"type":"integer","minimum":128,"maximum":4096},"height":{"type":"integer","minimum":128,"maximum":4096},"safe_insets":{"type":"array","minItems":4,"maxItems":4,"items":{"type":"number","minimum":0,"maximum":512},"description":"[top,bottom,left,right] logical device points"},"touch":{"type":"boolean","default":true}}}
+        ]}}}),
         "measure_spatial" => return json!({"a":path,"b":path}),
         "capture_viewport" | "capture_multiview" => {
             let multi = tool == "capture_multiview";

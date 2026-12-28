@@ -8,6 +8,12 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct StartPagePrefs {
+    /// Stop ambient cosmic motion and use immediate button feedback.
+    #[serde(default)]
+    pub reduce_motion: bool,
+    /// Disable the original native launcher click cue independently of game audio.
+    #[serde(default)]
+    pub mute_launcher_sounds: bool,
     /// Section keys in user order (e.g. `"templates"`, `"recent"`, `"files"`,
     /// `"mine"`, `"shared"`, `"group:<id>"`). Keys not listed here keep their
     /// default order after the ordered ones.
@@ -246,6 +252,8 @@ mod tests {
         assert!(!prefs.is_collapsed("templates"));
 
         prefs.set_hidden("recent", true);
+        prefs.reduce_motion = true;
+        prefs.mute_launcher_sounds = true;
         assert!(prefs.is_hidden("recent"));
         assert!(prefs.is_customized());
 
@@ -256,5 +264,12 @@ mod tests {
         prefs.restore_defaults();
         assert!(!prefs.is_customized());
         assert!(prefs.order.is_empty() && prefs.hidden.is_empty() && prefs.collapsed.is_empty());
+        assert!(prefs.reduce_motion && prefs.mute_launcher_sounds, "section reset must not change effects preferences");
+    }
+
+    #[test]
+    fn old_prefs_keep_default_effects() {
+        let prefs: StartPagePrefs = serde_json::from_str(r#"{"collapsed":["recent"]}"#).unwrap();
+        assert!(!prefs.reduce_motion && !prefs.mute_launcher_sounds);
     }
 }

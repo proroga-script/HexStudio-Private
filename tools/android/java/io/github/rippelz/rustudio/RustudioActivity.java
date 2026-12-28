@@ -137,6 +137,8 @@ public class RustudioActivity extends NativeActivity {
     private CountDownLatch fileDialogLatch = null;
     private volatile String fileDialogResult = null;
     private volatile String pendingSaveDefaultName = "place.rbxl";
+    // Scope decoding to the AI attachment picker; file imports and place opens stay unchanged.
+    private volatile boolean pendingAssistantVideoReference = false;
 
     // Hardware mouse pointer capture (Android API 26+ OnCapturedPointerListener)
     private static volatile boolean nativeLibLoaded = false;
@@ -2170,6 +2172,7 @@ public class RustudioActivity extends NativeActivity {
                 return null;
             }
             fileDialogResult = null;
+            pendingAssistantVideoReference = mode == 1 && "Attach Photo or File".equals(title);
             pendingSaveDefaultName = (defaultName != null && !defaultName.isEmpty()) ? defaultName : "place.rbxl";
             fileDialogLatch = new CountDownLatch(1);
             latch = fileDialogLatch;
@@ -2320,12 +2323,30 @@ public class RustudioActivity extends NativeActivity {
                 finishFileDialog(null);
                 return;
             }
+            final boolean assistantReferences = pendingAssistantVideoReference;
             new Thread(() -> {
                 String result = null;
                 try {
                     List<String> paths = new ArrayList<>();
                     for (Uri u : uris) {
-                        String p = copyUriToImports(u);
+                        if (assistantReferences && paths.size() >= 4) {
+                            showToast("Select up to four AI reference attachments per message.");
+                            break;
+                        }
+                        String p;
+                        String name = assistantReferences ? queryDisplayName(u) : null;
+                        if (assistantReferences && AssistantVideoReference.isVideo(
+                                RustudioActivity.this, u, name)) {
+                            try {
+                                p = AssistantVideoReference.create(RustudioActivity.this, u, name);
+                            } catch (Exception e) {
+                                Log.w(TAG, "Unable to sample AI video reference", e);
+                                showToast("Could not sample video: " + e.getMessage());
+                                continue;
+                            }
+                        } else {
+                            p = copyUriToImports(u);
+                        }
                         if (p != null) {
                             paths.add(p);
                         }

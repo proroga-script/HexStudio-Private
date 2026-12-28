@@ -80,12 +80,19 @@ impl CallbackTrait for Sky {
     }
 }
 
-pub(super) fn paint(p: &Painter, area: Rect, stacked: bool, format: wgpu::TextureFormat) {
+fn ambient_delay(motion: bool, focused: bool, touch: bool) -> Option<std::time::Duration> {
+    if !motion || !focused { return None; }
+    // The full-screen fragment shader is decorative, not a simulation. A
+    // 15 Hz phone cadence and 24 Hz desktop cadence keep idle work bounded.
+    Some(std::time::Duration::from_millis(if touch { 67 } else { 42 }))
+}
+
+pub(super) fn paint(p: &Painter, area: Rect, stacked: bool, format: wgpu::TextureFormat, motion: bool, touch: bool) {
     if !area.is_positive() || !p.clip_rect().intersects(area) {
         return;
     }
     let ctx = p.ctx();
-    let t = ctx.input(|i| i.time) as f32;
+    let t = if motion { ctx.input(|i| i.time) as f32 } else { 0.0 };
     let radius = (area.width() * 0.216).min(area.height() * 0.28);
     let sky = Sky {
         format,
@@ -102,6 +109,20 @@ pub(super) fn paint(p: &Painter, area: Rect, stacked: bool, format: wgpu::Textur
     };
     p.add(Callback::new_paint_callback(area, sky));
     // Nothing to animate in the editor or Library. Let input repaint faster.
-    let ms = if ctx.input(|i| i.focused) { 33 } else { 125 };
-    ctx.request_repaint_after(std::time::Duration::from_millis(ms));
+    if let Some(delay) = ambient_delay(motion, ctx.input(|i| i.focused), touch) {
+        ctx.request_repaint_after(delay);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decorative_repaints_are_bounded_and_optional() {
+        assert!(ambient_delay(false, true, true).is_none());
+        assert!(ambient_delay(true, false, false).is_none());
+        assert_eq!(ambient_delay(true, true, true).unwrap().as_millis(), 67);
+        assert_eq!(ambient_delay(true, true, false).unwrap().as_millis(), 42);
+    }
 }

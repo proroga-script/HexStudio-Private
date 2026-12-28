@@ -670,7 +670,149 @@ fn canvas_bg() -> Color32 { theme::panel() }
 #[inline] fn text_muted() -> Color32 { theme::text_dim() }
 #[inline] fn text_faint() -> Color32 { theme::text_dim() }
 
+// The atlas contains Beqa's approved companion artwork (96×104 per cell).
+// It is compiled into the app, not fetched over the network.
+const HEX_ATLAS: &[u8] = include_bytes!("../../assets/assistant/hex-shadow.png");
+const HEX_ATLAS_W: usize = 768;
+const HEX_ATLAS_H: usize = 1144;
+const HEX_CELL_W: usize = 96;
+const HEX_CELL_H: usize = 104;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum HexAvatarState {
+    Idle,
+    Working,
+    Waiting,
+    Failed,
+}
+
+impl HexAvatarState {
+    fn from_status(needs_input: bool, busy: bool, failed: bool, ready: bool) -> Self {
+        if needs_input {
+            Self::Waiting
+        } else if busy {
+            Self::Working
+        } else if failed {
+            Self::Failed
+        } else if !ready {
+            Self::Waiting
+        } else {
+            Self::Idle
+        }
+    }
+
+    // (atlas row, animated frame count, static frame)
+    fn frames(self) -> (usize, usize, usize) {
+        match self {
+            Self::Idle => (0, 6, 6), // extra neutral pose in slot 6
+            Self::Failed => (5, 8, 4),
+            Self::Waiting => (6, 6, 3),
+            Self::Working => (7, 6, 2),
+        }
+    }
+
+    fn caption(self) -> &'static str {
+        match self {
+            Self::Idle => "Ready",
+            Self::Working => "Thinking / working",
+            Self::Waiting => "Waiting",
+            Self::Failed => "Needs attention",
+        }
+    }
+
+    fn uv(self, time: f64, animate: bool) -> Rect {
+        let (row, frames, still) = self.frames();
+        let col = if animate && time.is_finite() && time >= 0.0 {
+            (time * 8.0) as usize % frames
+        } else {
+            still
+        };
+        // Stay half a texel inside each cell to prevent linear filtering from
+        // sampling the next animation frame.
+        Rect::from_min_max(
+            Pos2::new(
+                (col * HEX_CELL_W) as f32 / HEX_ATLAS_W as f32 + 0.5 / HEX_ATLAS_W as f32,
+                (row * HEX_CELL_H) as f32 / HEX_ATLAS_H as f32 + 0.5 / HEX_ATLAS_H as f32,
+            ),
+            Pos2::new(
+                ((col + 1) * HEX_CELL_W) as f32 / HEX_ATLAS_W as f32 - 0.5 / HEX_ATLAS_W as f32,
+                ((row + 1) * HEX_CELL_H) as f32 / HEX_ATLAS_H as f32 - 0.5 / HEX_ATLAS_H as f32,
+            ),
+        )
+    }
+}
+
+/// Cache the uploaded atlas, including failed decode, per egui context.
+/// Decode/load only once and outside the egui data lock; no per-frame pixel
+/// allocations or per-frame texture updates.
+fn hex_avatar_texture(ctx: &egui::Context) -> Option<egui::TextureHandle> {
+    let key = egui::Id::new("hex_companion_atlas_v1");
+    if let Some(cached) = ctx.data(|d| d.get_temp::<Option<egui::TextureHandle>>(key)) {
+        return cached;
+    }
+    let texture = image::load_from_memory(HEX_ATLAS).ok().and_then(|img| {
+        if img.width() != HEX_ATLAS_W as u32 || img.height() != HEX_ATLAS_H as u32 {
+            return None;
+        }
+        let rgba = img.into_rgba8();
+        Some(ctx.load_texture(
+            "hex_companion_atlas",
+            egui::ColorImage::from_rgba_unmultiplied([HEX_ATLAS_W, HEX_ATLAS_H], rgba.as_raw()),
+            egui::TextureOptions::LINEAR,
+        ))
+    });
+    ctx.data_mut(|d| d.insert_temp(key, texture.clone()));
+    texture
+}
+
+fn paint_hex_avatar(ui: &mut egui::Ui, state: HexAvatarState, status: Color32, tip: &str) {
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(36.0, 36.0), Sense::hover());
+    if ui.is_rect_visible(rect) {
+        ui.painter().rect_filled(rect, 7.0, pill_bg());
+        let image_rect = Rect::from_center_size(rect.center(), Vec2::new(30.0, 32.5));
+        if let Some(texture) = hex_avatar_texture(ui.ctx()) {
+            // An idle companion is still until hovered; active work animates.
+            // Only a visible avatar requests up to 8 repaints per second.
+            let animate = resp.hovered() || state == HexAvatarState::Working;
+            let time = ui.input(|i| i.time);
+            ui.painter().image(texture.id(), image_rect, state.uv(time, animate), Color32::WHITE);
+            if animate {
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(125));
+            }
+        } else {
+            // Keep the existing icon as a safe fallback if the image cannot decode.
+            ti::paint(ui.painter(), image_rect.shrink(6.0), "sparkles", text_bright());
+        }
+        let dot = Pos2::new(rect.max.x - 4.0, rect.max.y - 4.0);
+        ui.painter().circle_filled(dot, 3.5, canvas_bg());
+        ui.painter().circle_filled(dot, 2.5, status);
+    }
+    resp.on_hover_text(format!("Hex companion · {}\n{}", state.caption(), tip));
+}
+
 impl Editor {
+    fn hex_avatar_state(&self) -> HexAvatarState {
+        let waiting_for_approval = self.assistant.active_thread().is_some_and(|thread| {
+            thread.messages.last().is_some_and(|message| {
+                message.tool_calls.iter().any(|call| call.status == ToolCallStatus::AwaitingApproval)
+            })
+        });
+        let waiting_for_questions = matches!(
+            self.assistant.active_tool.as_ref().map(|op| &op.kind),
+            Some(ActiveToolKind::Questions { .. })
+        );
+        let needs_input = waiting_for_approval || waiting_for_questions || self.assistant.pending_retry.is_some();
+        let is_byok = self.assistant.byok.provider.is_byok();
+        let ready = if is_byok {
+            self.assistant.byok.is_byok_ready()
+        } else {
+            matches!(self.assistant.conn_state, ConnState::Connected)
+        };
+        let failed = self.assistant.last_error.is_some()
+            || (!is_byok && matches!(self.assistant.conn_state, ConnState::Error(_)));
+        HexAvatarState::from_status(needs_input, self.assistant.is_busy(), failed, ready)
+    }
+
     fn assistant_status_dot(&self) -> (Color32, String) {
         if let Some(retry) = &self.assistant.pending_retry {
             return (
@@ -1010,7 +1152,7 @@ impl Editor {
 
                         if is_empty {
                             ui.label(
-                                RichText::new("Hi there! What can I help you build?")
+                                RichText::new("Hi, I’m Hex. What can I help you build?")
                                     .size(13.5)
                                     .color(theme::text()),
                             );
@@ -1447,6 +1589,15 @@ impl Editor {
         );
         child.spacing_mut().item_spacing.x = 4.0;
 
+        // Reserve the full avatar slot before laying out the thread title.
+        // In tiny panels, preserve the existing three right-hand controls.
+        let show_hex = inner.width() >= 210.0;
+        let hex_reserve = if show_hex { 40.0 } else { 0.0 };
+        if show_hex {
+            let (status, tip) = self.assistant_status_dot();
+            paint_hex_avatar(&mut child, self.hex_avatar_state(), status, &tip);
+        }
+
         let active_title = self
             .assistant
             .active_thread()
@@ -1459,7 +1610,7 @@ impl Editor {
             &active_title,
             FontId::proportional(13.5),
             text_bright(),
-            (inner.width() - 94.0 - 28.0).max(13.0),
+            (inner.width() - 94.0 - 28.0 - hex_reserve).max(13.0),
         );
         let btn_w = title_galley.size().x + 28.0;
         let (tr, tresp) = child.allocate_exact_size(Vec2::new(btn_w, 28.0), Sense::click());
@@ -6696,6 +6847,34 @@ fn truncate_label(s: &str, max_chars: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hex_avatar_status_priority_and_atlas_layout() {
+        use HexAvatarState::*;
+        assert_eq!(HexAvatarState::from_status(true, true, true, false), Waiting);
+        assert_eq!(HexAvatarState::from_status(false, true, true, false), Working);
+        assert_eq!(HexAvatarState::from_status(false, false, true, false), Failed);
+        assert_eq!(HexAvatarState::from_status(false, false, false, false), Waiting);
+        assert_eq!(HexAvatarState::from_status(false, false, false, true), Idle);
+
+        let atlas = image::load_from_memory(HEX_ATLAS).expect("embedded Hex atlas");
+        assert_eq!((atlas.width() as usize, atlas.height() as usize), (HEX_ATLAS_W, HEX_ATLAS_H));
+        for state in [Idle, Working, Waiting, Failed] {
+            let (row, frames, still) = state.frames();
+            assert!(row < 11 && frames <= 8 && still < 8);
+            let rect = state.uv(0.0, false);
+            assert!(rect.min.x >= still as f32 / 8.0);
+            assert!(rect.max.x <= (still + 1) as f32 / 8.0);
+            assert!(rect.min.y >= row as f32 / 11.0);
+            assert!(rect.max.y <= (row + 1) as f32 / 11.0);
+            for index in 0..frames {
+                let uv = state.uv(index as f64 / 8.0, true);
+                assert!(uv.min.x >= index as f32 / 8.0);
+                assert!(uv.max.x <= (index + 1) as f32 / 8.0);
+            }
+        }
+    }
+
 
     #[test]
     fn lower_inference_settings_card_stays_compact_on_wide_panels() {

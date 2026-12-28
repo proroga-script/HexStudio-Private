@@ -554,11 +554,34 @@ impl Editor {
             });
         }
 
+        self.paint_mcp_ready(ctx);
+
         // Draw approval modals after mcp_panel so they always sit on top of it
         // and above mobile chrome.
         #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
         self.mcp_auth_ui(ctx);
         self.mcp_confirm_ui(ctx);
+    }
+
+    /// Non-interactive, short, safe-area-aware confirmation. It does not
+    /// intercept input, keep an idle window repainting, or claim a client
+    /// OAuth session has been approved just because the relay is registered.
+    fn paint_mcp_ready(&self, ctx: &egui::Context) {
+        let Some(t) = self.mcp.ready_feedback.progress(ctx.time()) else { return };
+        let screen = ctx.content_rect();
+        let [l, top, r, bottom] = crate::android_bridge::safe_insets_for(ctx);
+        let safe = Rect::from_min_max(screen.min + Vec2::new(l, top), screen.max - Vec2::new(r, bottom));
+        if safe.width() < 155.0 || safe.height() < 90.0 { return }
+        let reduced = self.start.layout.reduce_motion;
+        let opacity = if reduced { 1.0 } else { (t * 12.0).min(1.0) * ((1.0 - t) * 5.0).min(1.0) };
+        let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mcp-ready-toast")));
+        let width = (safe.width() - 16.0).min(224.0);
+        let rect = Rect::from_center_size(Pos2::new(safe.center().x, safe.top() + 60.0), Vec2::new(width, 32.0));
+        let accent = Color32::from_rgb(103, 226, 227);
+        p.rect(rect, 7.0, Color32::from_rgb(12, 17, 25).gamma_multiply(opacity), Stroke::new(1.0, accent.gamma_multiply(opacity)), egui::StrokeKind::Inside);
+        p.circle_filled(rect.left_center() + Vec2::new(15.0, 0.0), 3.0, STUDIO_GREEN.gamma_multiply(opacity));
+        p.text(rect.center() + Vec2::new(5.0, 0.0), egui::Align2::CENTER_CENTER, "MCP server ready", FontId::proportional(13.0), Color32::WHITE.gamma_multiply(opacity));
+        ctx.request_repaint_after(std::time::Duration::from_millis(if reduced { 120 } else { 33 }));
     }
 
     fn mcp_draw_sidebar(&mut self, ui: &mut egui::Ui) {
@@ -750,6 +773,10 @@ impl Editor {
                 ui.add_space(3.0);
                 ui.label(RichText::new("Forced on via RUSTUDIO_MCP").size(11.5).color(theme::text_dim()));
             }
+        });
+        #[cfg(not(target_arch = "wasm32"))]
+        setting_row(ui, narrow, "Ready sound", |ui| {
+            changed |= toggle_row(ui, &mut self.mcp.settings.connection_sound, Some("Play one quiet cue when the MCP transport is actually ready"), touch_sized);
         });
 
         ui.add_space(12.0);

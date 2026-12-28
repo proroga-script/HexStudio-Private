@@ -14,6 +14,13 @@ const MATTE: Color32 = Color32::from_rgb(8, 8, 10);
 const RAISED: Color32 = Color32::from_rgb(24, 24, 27);
 const BORDER: Color32 = Color32::from_rgb(39, 39, 42);
 const MUTED: Color32 = Color32::from_rgb(161, 161, 170);
+const COSMIC: Color32 = Color32::from_rgb(135, 159, 255);
+
+#[derive(Clone, Copy)]
+struct Effects {
+    motion: bool,
+    sounds: bool,
+}
 
 #[derive(Default)]
 pub(super) struct Launcher {
@@ -59,7 +66,7 @@ fn emblem(p: &Painter, c: Pos2, r: f32) {
     p.line_segment([at(-0.32, 0.14), at(0.32, -0.14)], stroke);
 }
 
-fn splash(ui: &Ui, phase: Startup, opacity: f32) {
+fn splash(ui: &Ui, phase: Startup, opacity: f32, motion: bool) {
     let status = match phase {
         Startup::Plugins => "Loading plugins…",
         Startup::Workspace => "Preparing workspace…",
@@ -71,7 +78,7 @@ fn splash(ui: &Ui, phase: Startup, opacity: f32) {
     p.rect_filled(screen, 0., BLACK);
     let c = screen.center();
     let scale = (screen.height() / 210.).min(screen.width() / 280.).min(1.);
-    let pulse = (ui.ctx().time() * 3.).sin() as f32;
+    let pulse = if motion { (ui.ctx().time() * 3.).sin() as f32 } else { 0.0 };
     emblem(&p, c - vec2(0., 40. * scale), (31. + pulse * 1.4) * scale);
     p.text(c + vec2(0., 20. * scale), Align2::CENTER_CENTER, "HexStudio", bold(34. * scale), WHITE);
     let y = c.y + 62. * scale;
@@ -104,6 +111,10 @@ pub(super) fn opening(ctx: &egui::Context, name: &str, parsing: bool) {
 }
 
 impl Editor {
+    fn launcher_effects(&self) -> Effects {
+        Effects { motion: !self.start.layout.reduce_motion, sounds: !self.start.layout.mute_launcher_sounds }
+    }
+
     pub(crate) fn begin_launcher(&mut self, ui: &Ui) -> bool {
         if !self.start.visible
             || self.start.launcher.library
@@ -116,7 +127,7 @@ impl Editor {
         let loading = !self.harness.plugins_started && !self.harness.no_plugins;
         let phase = if loading { Startup::Plugins } else { Startup::Workspace };
         self.start.launcher.startup = Some(phase);
-        splash(ui, phase, 1.);
+        splash(ui, phase, 1., self.launcher_effects().motion);
         true
     }
 
@@ -135,20 +146,24 @@ impl Editor {
             screen.min + vec2(left, if caption { top.max(32.) } else { top }),
             screen.max - vec2(right, bottom),
         );
+        ui.painter().rect_filled(screen, 0., BLACK);
+        if !safe.is_positive() {
+            return;
+        }
+        let effects = self.launcher_effects();
         let stacked = safe.width() < 680.;
-        let pad = (safe.width() * 0.06).clamp(14., 100.);
+        let pad = (safe.width() * 0.06).clamp(14., 100.).min(safe.width() * 0.25);
         let width = if stacked { (safe.width() - 2. * pad).min(430.) } else { (safe.width() * 0.32).clamp(270., 410.) };
         let x = if stacked { safe.center().x - width * 0.5 } else { safe.left() + pad };
-        let header = if safe.height() < 550. { 56. } else { 88. };
+        let header = (if safe.height() < 550. { 56.0_f32 } else { 88.0_f32 }).min(safe.height() * 0.5);
         let art = if stacked {
-            let h = (safe.height() * 0.29).min(width * 0.72);
+            let h = (safe.height() * 0.29).min(width * 0.72).min((safe.height() - header - 52.0).max(0.0));
             Rect::from_min_size(pos2(safe.left(), safe.top() + header), vec2(safe.width(), h))
         } else {
             Rect::from_min_max(pos2(x + width - pad * 0.5, safe.top() + header * 0.85), safe.max)
         };
-        ui.painter().rect_filled(screen, 0., BLACK);
         if let Some(rs) = &self.game.render_state {
-            black_hole::paint(ui.painter(), art, stacked, rs.target_format);
+            black_hole::paint(ui.painter(), art, stacked, rs.target_format, effects.motion, touch);
         }
         if matches!(self.start.launcher.startup, Some(Startup::Plugins | Startup::Workspace)) {
             ui.disable();
@@ -192,19 +207,19 @@ impl Editor {
         // fade on the following pass so a slow compile cannot skip it.
         match self.start.launcher.startup {
             Some(Startup::Plugins) => {
-                splash(ui, Startup::Workspace, 1.);
+                splash(ui, Startup::Workspace, 1., effects.motion);
                 self.start.launcher.startup = Some(Startup::Workspace);
             }
             Some(Startup::Workspace) => {
-                splash(ui, Startup::Ready(ctx.time()), 1.);
+                splash(ui, Startup::Ready(ctx.time()), 1., effects.motion);
                 self.start.launcher.startup = Some(Startup::Ready(ctx.time()));
             }
             Some(Startup::Ready(start)) => {
                 let t = ((ctx.time() - start) / 0.55).clamp(0., 1.) as f32;
-                if t >= 1. {
+                if t >= 1. || !effects.motion {
                     self.start.launcher.startup = None;
                 } else {
-                    splash(ui, Startup::Ready(start), 1. - t * t * (3. - 2. * t));
+                    splash(ui, Startup::Ready(start), 1. - t * t * (3. - 2. * t), effects.motion);
                 }
             }
             _ => {}
@@ -212,6 +227,7 @@ impl Editor {
     }
 
     fn launcher_header(&mut self, ui: &mut Ui, area: Rect, height: f32, todo: &mut Vec<Do>) {
+        let effects = self.launcher_effects();
         let p = ui.painter();
         let y = area.top() + height * 0.5;
         let small = area.width() < 510.;
@@ -225,6 +241,7 @@ impl Editor {
         emblem(p, pos2(area.left() + size * 0.6, y), size * 0.61);
         let title_y = if area.width() < 385. { y - 7. } else { y };
         let title = p.text(pos2(area.left() + size * 1.55, title_y), Align2::LEFT_CENTER, "HexStudio", bold(size), WHITE);
+        let (mcp_color, mcp_text) = self.mcp_status_text();
         let mut right = area.right();
         let step = if small { ((right - title.right() - 3.) / 4.).clamp(1., 38.) } else { 44. };
         for (id, glyph, label) in [
@@ -245,7 +262,7 @@ impl Editor {
             };
             let rect = Rect::from_center_size(pos2(right - w * 0.5, y), vec2(w, 38.));
             let resp = ui.interact(rect, ui.id().with(id), Sense::click());
-            let hover = interact(&resp, label);
+            let hover = interact(&resp, label, effects);
             p.rect_filled(rect.shrink(1.), 6., RAISED.gamma_multiply(hover));
             let color = Color32::from_gray(205).lerp_to_gamma(WHITE, hover);
             if show_label {
@@ -254,9 +271,12 @@ impl Editor {
             } else {
                 icon(p, rect.center(), 20., glyph, color);
             }
+            if id == "mcp.button" && rect.width() >= 30. {
+                p.circle_filled(pos2(rect.left() + 27., y - 9.), 2.7, mcp_color);
+            }
             self.ui_rects.insert(id, rect);
             let tip = match id {
-                "mcp.button" => format!("MCP · {}", self.mcp_status_text().1),
+                "mcp.button" => format!("MCP · {mcp_text}"),
                 "account" => self.game.account.profile().map_or_else(|| "Sign in".to_owned(), |a| format!("@{}", a.name)),
                 "library" => "Browse projects, cloud experiences and tools".to_owned(),
                 _ => "Studio Settings".to_owned(),
@@ -283,16 +303,27 @@ impl Editor {
     }
 
     fn launcher_home(&mut self, ui: &mut Ui, touch: bool, todo: &mut Vec<Do>) {
+        let effects = self.launcher_effects();
         let shortcut = |key: &'static str| crate::studio_ui::shortcut_label(if touch { "" } else { key });
-        if row(ui, "plus", "New Project", None, &shortcut("Ctrl+N"), true).clicked() {
+        if row(ui, "plus", "New Project", None, &shortcut("Ctrl+N"), true, effects).clicked() {
             todo.push(Do::Template(self.start.default_template()));
         }
-        if row(ui, "folder-open", "Open Project", None, &shortcut("Ctrl+O"), false).clicked() {
+        if row(ui, "folder-open", "Open Project", None, &shortcut("Ctrl+O"), false, effects).clicked() {
             todo.push(Do::OpenFile(None));
         }
-        if row(ui, "layout-grid", "Templates", None, "", false).clicked() {
+        if row(ui, "layout-grid", "Templates", None, "", false, effects).clicked() {
             self.start.launcher.templates = true;
         }
+
+        ui.horizontal_wrapped(|ui| {
+            let changed = ui.checkbox(&mut self.start.layout.reduce_motion, egui::RichText::new("Reduce motion").color(MUTED)).changed();
+            #[cfg(not(target_arch = "wasm32"))]
+            let changed = ui.checkbox(&mut self.start.layout.mute_launcher_sounds, egui::RichText::new("Mute menu sounds").color(MUTED)).changed() || changed;
+            if changed {
+                if let Err(e) = self.start.layout.save() { ui.label(egui::RichText::new(e).color(WHITE)); }
+                ui.ctx().request_repaint();
+            }
+        });
 
         if let Some(err) = self
             .start
@@ -317,7 +348,7 @@ impl Editor {
         if (self.ui.recent.len() > recent.files.len() || recent.cloud.len() > 4) && r.width() >= 225. {
             let rect = Rect::from_center_size(r.right_center() - vec2(33., 0.), vec2(66., 28.));
             let resp = ui.interact(rect, ui.id().with("all-recent"), Sense::click());
-            let hover = interact(&resp, "View all");
+            let hover = interact(&resp, "View all", effects);
             let color = MUTED.lerp_to_gamma(WHITE, hover);
             ui.painter().text(rect.right_center(), Align2::RIGHT_CENTER, "View all", FontId::proportional(14.), color);
             if resp.clicked() {
@@ -343,7 +374,7 @@ impl Editor {
                     if !item.exists {
                         ui.multiply_opacity(0.62);
                     }
-                    row(ui, glyph, &item.name, Some(&item.sub), "", false)
+                    row(ui, glyph, &item.name, Some(&item.sub), "", false, effects)
                 })
                 .inner;
             self.recent_file_actions(resp, file, item, todo);
@@ -353,7 +384,7 @@ impl Editor {
             let o = &place.origin;
             let name = if o.name.is_empty() { &o.experience } else { &o.name };
             let subtitle = format!("Roblox · {}", ago(now, place.opened_at));
-            if row(ui, "world", name, Some(&subtitle), "", false).clicked() {
+            if row(ui, "world", name, Some(&subtitle), "", false, effects).clicked() {
                 todo.push(Do::Cloud(o.place_id, false));
             }
         }
@@ -363,7 +394,8 @@ impl Editor {
     }
 
     fn launcher_templates(&mut self, ui: &mut Ui, todo: &mut Vec<Do>) {
-        if row(ui, "arrow-left", "Back to projects", None, "", false).clicked() {
+        let effects = self.launcher_effects();
+        if row(ui, "arrow-left", "Back to projects", None, "", false, effects).clicked() {
             self.start.launcher.templates = false;
         }
         ui.add_space(12.);
@@ -385,44 +417,59 @@ impl Editor {
                 Entry::Roblox(t) => t.kind.label(),
                 Entry::Custom(_) => "Custom",
             };
-            if row(ui, "stack-2", entry.name(), Some(kind), "", false).clicked() {
+            if row(ui, "stack-2", entry.name(), Some(kind), "", false, effects).clicked() {
                 todo.push(match entry {
                     Entry::Roblox(t) => Do::Template(t),
                     Entry::Custom(c) => Do::TemplateCustom(c),
                 });
             }
         }
-        if row(ui, "plus", "Add template", None, "", false).clicked() {
+        if row(ui, "plus", "Add template", None, "", false, effects).clicked() {
             todo.push(Do::TemplateAdd);
         }
-        if sign_in && row(ui, "user", "Sign in for more", None, "", false).clicked() {
+        if sign_in && row(ui, "user", "Sign in for more", None, "", false, effects).clicked() {
             todo.push(Do::Account);
         }
     }
 }
 
-fn interact(resp: &Response, label: &str) -> f32 {
+fn interact(resp: &Response, label: &str, effects: Effects) -> f32 {
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, resp.enabled(), label));
     if resp.hovered() {
         resp.ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
     }
-    resp.ctx.animate_bool_with_time(resp.id, resp.hovered() || resp.has_focus(), 0.14)
+    if effects.sounds && resp.clicked() {
+        crate::mcp::feedback::play(crate::mcp::feedback::Cue::Click);
+    }
+    let active = resp.hovered() || resp.has_focus();
+    if effects.motion { resp.ctx.animate_bool_with_time(resp.id, active, 0.14) } else if active { 1.0 } else { 0.0 }
 }
 
-fn row(ui: &mut Ui, glyph: &str, name: &str, detail: Option<&str>, shortcut: &str, primary: bool) -> Response {
+fn row(ui: &mut Ui, glyph: &str, name: &str, detail: Option<&str>, shortcut: &str, primary: bool, effects: Effects) -> Response {
     let height = if detail.is_some() { 64. } else { 52. };
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
-    let hover = interact(&resp, name);
+    let hover = interact(&resp, name, effects);
     let p = ui.painter();
     let down = resp.is_pointer_button_down_on();
+    let press = if effects.motion { resp.ctx.animate_bool_with_time(resp.id.with("press"), down, 0.1) } else if down { 1.0 } else { 0.0 };
     let (bg, fg, border) = if primary {
         let value = if down { 186 } else { (255. - 30. * hover) as u8 };
         (Color32::from_gray(value), BLACK, WHITE)
     } else {
         let base = Color32::from_rgba_unmultiplied(12, 12, 14, 223);
-        (if down { BORDER } else { base.lerp_to_gamma(RAISED, hover) }, WHITE, BORDER.lerp_to_gamma(WHITE, hover))
+        (if down { BORDER } else { base.lerp_to_gamma(RAISED, hover) }, WHITE, BORDER.lerp_to_gamma(COSMIC, hover))
     };
-    p.rect(r, 8., bg, Stroke::new(1., border), StrokeKind::Inside);
+    let paint_rect = r.shrink((press * 1.2).min(r.width().min(r.height()) * 0.2));
+    p.rect(paint_rect, 8., bg, Stroke::new(1., border), StrokeKind::Inside);
+    // A clipped, inexpensive energy accent. Never moves the hit target or
+    // scales its text, and requests no extra idle animation.
+    if hover > 0.01 || press > 0.01 {
+        let alpha = (0.46 * hover + 0.38 * press).clamp(0.0, 1.0);
+        let accent = if primary { Color32::from_rgb(72, 88, 184) } else { COSMIC };
+        let y = paint_rect.bottom() - 2.5;
+        let half = ((paint_rect.width() - 18.0).max(0.0) * (0.15 + 0.35 * hover)).max(0.0);
+        p.line_segment([pos2(paint_rect.center().x - half, y), pos2(paint_rect.center().x + half, y)], Stroke::new(1.4, accent.gamma_multiply(alpha)));
+    }
     let y = r.center().y;
     icon(p, pos2(r.left() + 27., y), 21., glyph, fg);
     let x = r.left() + 54.;
@@ -495,7 +542,7 @@ mod tests {
         let ctx = egui::Context::default();
         let mut app = RustudioApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
         let ed = &mut app.ed;
-        for size in [vec2(1280., 800.), vec2(320., 640.), vec2(740., 360.)] {
+        for size in [vec2(1280., 800.), vec2(320., 640.), vec2(740., 360.), vec2(280., 480.)] {
             ed.show_start_page();
             let (out, _) = draw(&ctx, ed, size, None);
             let new = label(&out, "New Project");
@@ -510,6 +557,23 @@ mod tests {
             draw(&ctx, ed, size, Some(templates.center()));
             assert!(ed.start.launcher.templates);
         }
+    }
+
+    #[test]
+    fn reduced_motion_does_not_change_launcher_hit_targets() {
+        let ctx = egui::Context::default();
+        let mut app = RustudioApp::new_in(&ctx, None, None, None, Harness::test_empty(), false);
+        let ed = &mut app.ed;
+        ed.show_start_page();
+        let size = vec2(320., 640.);
+        ed.start.layout.reduce_motion = false;
+        let (out, _) = draw(&ctx, ed, size, None);
+        let ordinary = label(&out, "New Project");
+        ed.start.layout.reduce_motion = true;
+        let (out, _) = draw(&ctx, ed, size, None);
+        assert_eq!(label(&out, "New Project"), ordinary);
+        let (_, actions) = draw(&ctx, ed, size, Some(ordinary.center()));
+        assert!(matches!(actions.as_slice(), [Do::Template(t)] if *t == ed.start.default_template()));
     }
 
     #[test]
