@@ -46,6 +46,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Test Android reference preview conversion
+        run: |
+          javac --release 11 -d "$RUNNER_TEMP/preview-tests" \
+            tools/android/java/io/github/rippelz/rustudio/ReferencePixels.java \
+            tools/android/tests/ReferencePixelsTest.java
+          java -cp "$RUNNER_TEMP/preview-tests" io.github.rippelz.rustudio.ReferencePixelsTest
+
       - name: Install Android NDK 27 & SDK 35
         run: |
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"

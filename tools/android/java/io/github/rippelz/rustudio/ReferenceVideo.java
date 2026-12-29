@@ -118,44 +118,16 @@ final class ReferenceVideo {
         }
     }
 
-    private static int channel(int value) {
-        return Math.max(0, Math.min(255, (value + 128) >> 8));
+    private static ReferencePixels.Plane plane(Image.Plane plane) {
+        return new ReferencePixels.Plane(plane.getBuffer(), plane.getRowStride(), plane.getPixelStride());
     }
 
-    private static int sample(Image.Plane plane, ByteBuffer buffer, int x, int y) {
-        return buffer.get(buffer.position() + y * plane.getRowStride() + x * plane.getPixelStride()) & 255;
-    }
-
-    // Approximate limited-range BT.601 for analysis previews. Read only output
-    // pixels at preview resolution, respecting crop, orientation and plane stride.
     private static void save(Image image, int rotation, int edge, File output) throws IOException {
         Rect crop = image.getCropRect();
         Image.Plane[] planes = image.getPlanes();
-        ByteBuffer y = planes[0].getBuffer(), u = planes[1].getBuffer(), v = planes[2].getBuffer();
-        int scale = Math.max(edge, Math.max(crop.width(), crop.height()));
-        int w = Math.max(1, crop.width() * edge / scale);
-        int h = Math.max(1, crop.height() * edge / scale);
-        int[] pixels = new int[w * h];
-        for (int j = 0; j < h; j++) {
-            for (int i = 0; i < w; i++) {
-                int x = crop.left + (int) ((2L * i + 1) * crop.width() / (2 * w));
-                int row = crop.top + (int) ((2L * j + 1) * crop.height() / (2 * h));
-                int luma = 298 * (sample(planes[0], y, x, row) - 16);
-                int cb = sample(planes[1], u, x / 2, row / 2) - 128;
-                int cr = sample(planes[2], v, x / 2, row / 2) - 128;
-                int index;
-                switch (rotation) {
-                    case 90: index = i * h + h - 1 - j; break;
-                    case 180: index = (h - 1 - j) * w + w - 1 - i; break;
-                    case 270: index = (w - 1 - i) * h + j; break;
-                    default: index = j * w + i;
-                }
-                pixels[index] = 0xff000000 | channel(luma + 409 * cr) << 16
-                        | channel(luma - 100 * cb - 208 * cr) << 8 | channel(luma + 516 * cb);
-            }
-        }
-        boolean swap = rotation == 90 || rotation == 270;
-        Bitmap bitmap = Bitmap.createBitmap(pixels, swap ? h : w, swap ? w : h, Bitmap.Config.ARGB_8888);
+        ReferencePixels preview = new ReferencePixels(plane(planes[0]), plane(planes[1]), plane(planes[2]),
+                crop.left, crop.top, crop.width(), crop.height(), rotation, edge);
+        Bitmap bitmap = Bitmap.createBitmap(preview.pixels, preview.width, preview.height, Bitmap.Config.ARGB_8888);
         try (FileOutputStream file = new FileOutputStream(output)) {
             if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, file)) throw new IOException("PNG failed");
         } finally {
