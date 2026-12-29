@@ -2317,7 +2317,7 @@ mod tests {
         let dir = temp_dir("reused_pid");
         let (dom, roots) = sample_doc_with_part("LostPart").save_snapshot();
         let mut other = std::process::Command::new("sleep").arg("60").spawn().unwrap();
-        // Process 1 is another user's, and it was there before any session.
+        // PID 1 predates any session, but it can share our UID inside a container.
         for (id, pid) in [("reused", other.id()), ("system", 1)] {
             let meta = RecoveryMeta {
                 version: META_VERSION,
@@ -2345,8 +2345,9 @@ mod tests {
         };
 
         // Written while the other process runs: a sibling session's.
-        // SAFETY: getuid has no preconditions.
-        let system: &[&str] = if unsafe { libc::getuid() } == 0 { &[] } else { &["system"] };
+        // Probe the actual permission instead of assuming that only root has it.
+        // SAFETY: signal 0 checks access without delivering a signal.
+        let system: &[&str] = if unsafe { libc::kill(1, 0) } == 0 { &[] } else { &["system"] };
         assert_eq!(ids(&AutoSaveState::with_dir(dir.clone(), true)), system);
 
         // Written an hour before that process started: a dead session's.
