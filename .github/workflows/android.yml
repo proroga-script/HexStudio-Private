@@ -7,6 +7,10 @@ on:
       require_release_key:
         description: Require the configured signing keystore and refuse a debug fallback
         type: boolean
+        default: true
+      offline_signing:
+        description: Build an aligned ARM64 APK for signing off GitHub (turn off require_release_key)
+        type: boolean
         default: false
       abi:
         description: Target ABI (arm64-v8a for 64-bit devices, armeabi-v7a for 32-bit ARM devices, x86_64 for emulator, universal for arm64+x86_64)
@@ -32,6 +36,12 @@ jobs:
     timeout-minutes: 45
     runs-on: ubuntu-latest
     steps:
+      - name: Check offline signing options
+        if: inputs.offline_signing && (inputs.require_release_key || inputs.abi != 'arm64-v8a')
+        run: |
+          echo "Offline signing requires arm64-v8a and require_release_key=false." >&2
+          exit 1
+
       - uses: actions/checkout@v5
 
       - uses: ./.github/actions/rust
@@ -62,7 +72,44 @@ jobs:
             "build-tools;35.0.0" \
             "ndk;27.2.12479018"
 
+      - name: Build aligned ARM64 APK without signing credentials
+        if: inputs.offline_signing
+        run: |
+          tools/android/build-apk.sh --arm64 --unsigned
+          APK=(target/android/unsigned/*-arm64-v8a-unsigned.apk)
+          test "${#APK[@]}" = 1
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          "$SDK/build-tools/35.0.0/aapt" dump badging "$APK" | grep "^package: name='io.github.rippelz.rustudio' "
+          sha256sum "$APK"
+          # Also offer two short-lived parts for clients limited to 32 MiB per transfer.
+          split -n 2 -d "$APK" "$RUNNER_TEMP/unsigned.part-"
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.offline_signing
+        with:
+          name: unsigned-arm64-v8a
+          path: target/android/unsigned/*-arm64-v8a-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.offline_signing
+        with:
+          name: unsigned-part-00
+          path: ${{ runner.temp }}/unsigned.part-00
+          if-no-files-found: error
+          retention-days: 1
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.offline_signing
+        with:
+          name: unsigned-part-01
+          path: ${{ runner.temp }}/unsigned.part-01
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Build Android APK
+        if: ${{ !inputs.offline_signing }}
         env:
           ANDROID_REQUIRE_KEYSTORE: ${{ inputs.require_release_key && '1' || '0' }}
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -84,6 +131,7 @@ jobs:
           esac
 
       - name: Verify APK contents
+        if: ${{ !inputs.offline_signing }}
         run: |
           APK=$(ls target/android/rustudio-*-${{ inputs.abi }}.apk | head -n 1)
           test -f "$APK"
@@ -101,6 +149,7 @@ jobs:
           fi
 
       - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.offline_signing }}
         with:
           name: rustudio-android-${{ inputs.abi }}
           path: target/android/rustudio-*-${{ inputs.abi }}.apk

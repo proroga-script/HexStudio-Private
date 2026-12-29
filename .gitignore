@@ -24,3 +24,12 @@ checks/**/waxley-data/
 
 /compress.sh
 /apply-patch.sh
+
+# Android signing credentials must be kept outside the source tree.
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pass
+*.password
+keystore.properties
