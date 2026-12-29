@@ -8,8 +8,7 @@ pub(crate) fn properties(tool: &str) -> J {
     match tool {
         "validate_visual" => {
             let edge = json!({"type":"integer","minimum":64,"maximum":384,"default":224});
-            let preset = properties("capture_viewport")["preset"].clone();
-            let mut preset = preset;
+            let mut preset = properties("capture_viewport")["preset"].clone();
             preset["default"] = json!("front");
             return json!({
                 "focus_target":path, "width":edge, "height":edge, "fov":{"type":"number","minimum":1,"maximum":120},

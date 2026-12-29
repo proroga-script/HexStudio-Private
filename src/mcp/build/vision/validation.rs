@@ -238,7 +238,7 @@ impl Validation {
                 let issues = self.limits.problems(lag, &metrics);
                 self.results.push(
                     json!({"preset":frame.preset,"timestamp_ms":frame.at,"actual_ms":p.measured_ms,
-                    "wall_ms":p.wall_ms,"timing_error_ms":lag,"signature":signature,"metrics":metrics,
+                    "wall_ms":p.wall_ms,"wall_error_ms":p.wall_ms-frame.at,"timing_error_ms":lag,"signature":signature,"metrics":metrics,
                     "camera_position":camera.pos_d(),"look_at":camera.focus_d(),"issues":issues}),
                 );
                 self.pending.pop_front();
@@ -250,8 +250,15 @@ impl Validation {
         let index = self.results.len();
         let due = self.plan[index].at;
         let play_ms = game.play.as_ref().map_or(0., |p| p.time * 1000.);
-        if let Some((start, _)) = self.origin {
-            if start.elapsed().as_secs_f64() * 1000. < due {
+        if let Some((start, initial_ms)) = self.origin {
+            // Schedule against the same clock as the comparison. On a slow
+            // device simulation can advance more slowly than wall time.
+            let elapsed = if game.play.is_some() {
+                play_ms - initial_ms
+            } else {
+                start.elapsed().as_secs_f64() * 1000.
+            };
+            if elapsed < due {
                 return Ok(None);
             }
         }

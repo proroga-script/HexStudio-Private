@@ -72,7 +72,7 @@ fn stream_and_compare_two_playtests() {
                 "create_instance",
                 json!({"class":"Script","name":"Probe","parent":"ServerScriptService"}),
             );
-            call(&mut app, &ctx, "create_vfx", json!({"kind":"fire","position":[0,2,0]}));
+            call(&mut app, &ctx, "create_vfx", json!({"kind":"fire","position":[6,5,-5]}));
             for (i, code) in ["error('playtest diagnostic probe')", "print('probe fixed')"]
                 .iter()
                 .enumerate()
@@ -99,9 +99,45 @@ fn stream_and_compare_two_playtests() {
                         "{report}"
                     );
                     preview(&mut app, "play");
+                    let mut frames = Vec::new();
+                    for t in [0, 200] {
+                        for (preset, pos) in [("front", [6, 6, -8]), ("right", [9, 6, -5])] {
+                            frames.push(json!({"preset":preset, "timestamp_ms":t,
+                                "camera_position":pos, "look_at":[6,6,-5]}));
+                        }
+                    }
+                    let visual = call(
+                        &mut app,
+                        &ctx,
+                        "validate_visual",
+                        json!({"frames":frames,"width":128,"height":128}),
+                    )
+                    .structured
+                    .unwrap();
+                    assert_eq!(visual["clock"], "simulation");
+                    let shots = &visual["frames"];
+                    assert_eq!(shots[0]["actual_ms"], shots[1]["actual_ms"]);
+                    assert_eq!(shots[2]["actual_ms"], shots[3]["actual_ms"]);
+                    assert!(shots[2]["actual_ms"].as_f64().unwrap() >= 200.);
+                    if let Some(dir) = std::env::var_os("HEX_MCP_TEST_OUTPUT") {
+                        std::fs::write(
+                            std::path::Path::new(&dir).join("timed.json"),
+                            serde_json::to_vec_pretty(&visual).unwrap(),
+                        )
+                        .unwrap();
+                    }
+                    for index in 0..2 {
+                        let metrics =
+                            reference::compare(&shots[index]["signature"], &shots[index + 2]["signature"]).unwrap();
+                        assert!(
+                            metrics["rgb_mae"].as_f64().unwrap() > 0.,
+                            "expected animated mesh in view {index}"
+                        );
+                    }
                 } else {
                     assert!(report["delta"]["output_errors"].as_f64().unwrap() < 0., "{report}");
                     assert!(report["delta"]["fps"].is_number());
+                    assert_eq!(report["delta"]["luau_errors_with_location"], -1.);
                     if let Some(dir) = std::env::var_os("HEX_MCP_TEST_OUTPUT") {
                         std::fs::write(
                             std::path::Path::new(&dir).join("diagnostics.json"),
