@@ -261,10 +261,26 @@ fn offscreen_build_and_capture() {
                     }
                 }
             }
+            // Reuse the first camera poses to avoid silently refitting a
+            // changed scene. A missing beam must be visible in the metrics.
+            let baseline = call("validate_visual", json!({"focus_target":"Workspace.Arch"}));
+            let frames = &baseline["structuredContent"]["frames"];
+            assert_eq!(frames.as_array().unwrap().len(), 4);
+            assert!(baseline["structuredContent"]["passed"].is_null());
+            let args = json!({"frames":frames,"max_rgb_mae":0.01});
+            let same = call("validate_visual", args.clone());
+            assert_eq!(same["structuredContent"]["compared"], 4);
+            for view in same["structuredContent"]["frames"].as_array().unwrap() {
+                assert!(view["metrics"]["rgb_mae"].as_f64().unwrap() < 0.01);
+                assert!(view["metrics"]["silhouette_iou"].as_f64().unwrap() > 0.9);
+            }
             // The next request must observe deletions even if there has been no
             // on-screen redraw. Verify the image and the reported bounds.
             let removed = call("delete_instances", json!({"paths":["Workspace.Arch.Beam"]}));
             assert_eq!(removed["structuredContent"]["deleted"], json!(["Workspace.Arch.Beam"]));
+            let changed = call("validate_visual", args);
+            assert_eq!(changed["structuredContent"]["passed"], false);
+            assert!(!changed["structuredContent"]["remaining"].as_array().unwrap().is_empty());
             let next = call("capture_viewport", json!({"preset":"front"}));
             let meta = &next["structuredContent"];
             assert_eq!(meta["target_bounds"]["max"], json!([2.5, 4., 1.]));

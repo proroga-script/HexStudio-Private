@@ -1,6 +1,7 @@
 //! Scene construction tools. All reads, verification and framing use the
 //! same document geometry, including edits made earlier in the same batch.
 mod edit;
+mod repair;
 mod properties;
 pub(super) mod schema;
 mod spatial;

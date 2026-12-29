@@ -29,7 +29,13 @@ mod badges;
 pub mod bridge;
 mod bee;
 mod build;
+mod diagnostics;
 mod exec;
+#[cfg(not(target_arch = "wasm32"))]
+mod reference;
+#[cfg(not(target_arch = "wasm32"))]
+mod stream;
+mod vfx;
 mod import;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) use exec::base64;
@@ -268,6 +274,12 @@ impl Drop for ProfileGuard {
 
 pub(crate) enum Op {
     Capture(Box<build::vision::Capture>),
+    #[cfg(not(target_arch = "wasm32"))]
+    Stream(stream::Pull),
+    #[cfg(not(target_arch = "wasm32"))]
+    Reference(Receiver<ToolResult>),
+    #[cfg(not(target_arch = "wasm32"))]
+    Validation(Box<build::vision::validation::Validation>),
     /// Luau running; `side` None = the edit DataModel.
     /// `done`: the outcome and frames since (prints arrive a frame or two later).
     Eval { side: Option<rustudio_engine::runtime::Side>, id: u64, out_from: u64, done: Option<(J, u32)> },
@@ -358,6 +370,9 @@ pub struct Mcp {
     pub tab: ui::Tab,
     pub output: OutputMirror,
     pub(crate) views: exec::DrawnViews,
+    #[cfg(not(target_arch = "wasm32"))]
+    stream: stream::State,
+    diagnostics: diagnostics::Diagnostics,
     next_id: u64,
     /// The person allowed every call until the window closes.
     pub allow_all: bool,
@@ -398,6 +413,9 @@ impl Default for Mcp {
             tab: ui::Tab::Settings,
             output: OutputMirror::default(),
             views: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            stream: Default::default(),
+            diagnostics: Default::default(),
             next_id: 1,
             allow_all: false,
             started: false,
@@ -721,6 +739,9 @@ impl Mcp {
     }
 
     fn stop_server(&mut self) {
+        self.diagnostics = Default::default();
+        #[cfg(not(target_arch = "wasm32"))]
+        self.stream.stop();
         #[cfg(not(target_arch = "wasm32"))]
         {
             self.server = None;
@@ -758,7 +779,12 @@ impl Mcp {
     fn log_start(&mut self, job: &Job) -> u64 {
         let id = self.next_id;
         self.next_id += 1;
-        let mut args = job.args.to_string();
+        let mut args = if job.tool == "analyze_reference" {
+            // Never copy inline user media into the activity log.
+            format!("reference ({} bytes of source)", job.args["source"].as_str().map_or(0, str::len))
+        } else {
+            job.args.to_string()
+        };
         clip_text(&mut args, 300);
         self.activity.push_front(Activity {
             id,
@@ -820,7 +846,10 @@ impl crate::app::Editor {
             let info = self.mcp_session_json(0);
             self.mcp.sync_server_web(ctx, &info);
         }
+        let previous_output = self.mcp.output.next;
         self.mcp.output.sync(&self.game.log, self.game.log_drained);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.mcp.stream.expire(self.mcp.settings.groups.read, self.app_suspended);
         let rev = (self.game.doc.id, self.game.doc.revision);
         if (self.mcp.doc_rev.0, self.mcp.doc_rev.1) != rev {
             self.mcp.doc_rev = (rev.0, rev.1, Instant::now());
@@ -865,6 +894,7 @@ impl crate::app::Editor {
         if !any_transport {
             return;
         }
+        self.mcp_track_play(previous_output);
         let mut jobs: Vec<Job> = Vec::new();
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(s) = &self.mcp.server {
@@ -1167,3 +1197,6 @@ mod tests {
         assert!(!ed.game.is_playing(), "Play is over");
     }
 }
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod workflow_tests;

@@ -6318,8 +6318,22 @@ impl Game {
         lines: &[LineVertex],
         wireframe: bool,
     ) -> Option<rustudio_render::render::FrameReadback> {
+        self.capture_with_profile(camera, size, lines, wireframe, Some(rustudio_render::quality::Profile::at(21)))
+    }
+
+    /// Timed validation follows the viewport's quality manager. The original
+    /// inspection tools continue to use their full-quality capture profile.
+    pub fn capture_validation_view(
+        &mut self, camera: rustudio_render::camera::Camera, size: [u32; 2],
+    ) -> Option<rustudio_render::render::FrameReadback> {
+        self.capture_with_profile(camera, size, &[], false, self.quality_profile())
+    }
+
+    fn capture_with_profile(
+        &mut self, camera: rustudio_render::camera::Camera, size: [u32; 2],
+        lines: &[LineVertex], wireframe: bool, quality: Option<rustudio_render::quality::Profile>,
+    ) -> Option<rustudio_render::render::FrameReadback> {
         let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(size[0] as f32, size[1] as f32));
-        let quality = Some(rustudio_render::quality::Profile::at(21));
         let original = std::mem::replace(&mut self.cam, camera);
         let (globals, postfx, lights, shadows, sun_cascades) = self.frame_lighting_opts(rect, true, quality);
         let camera = std::mem::replace(&mut self.cam, original);

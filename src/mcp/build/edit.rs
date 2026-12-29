@@ -45,6 +45,15 @@ pub(super) fn mutate(d: &mut Document, tool: &str, a: &J) -> R<J> {
     })
 }
 
+/// The caller owns the outer edit_atomically transaction, including any
+/// corrective writes and the decision to commit or discard the staged DOM.
+pub(super) fn stage_primitives(d: &mut Document, ops: &J) -> R<HashSet<Ref>> {
+    let mut batch = Batch::default();
+    batch.operations(d, ops, None, "operations", false)?;
+    batch.resolve_primary(d, true)?;
+    Ok(batch.created.into_iter().chain(batch.updated).collect())
+}
+
 fn parent_of(d: &Document, r: Ref) -> R<Ref> {
     d.dom
         .get_by_ref(r)

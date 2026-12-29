@@ -1,5 +1,10 @@
 //! Tuning constants and default limits used across the editor and engine.
 
+pub mod reference;
+pub mod stream;
+pub mod validation;
+pub mod vfx;
+
 // Keep wgpu 30's initial MemoryUsage block sizes on 32-bit Android Vulkan.
 // Host-visible blocks are half this size and mapped in their entirety.
 pub const ANDROID32_VULKAN_BLOCK_BYTES: u64 = 8 * 1024 * 1024;

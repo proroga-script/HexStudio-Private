@@ -6,6 +6,35 @@ pub(crate) fn properties(tool: &str) -> J {
     let xyz = json!({"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3});
     let boolean = json!({"type":"boolean"});
     match tool {
+        "validate_visual" => {
+            let edge = json!({"type":"integer","minimum":64,"maximum":384,"default":224});
+            let preset = properties("capture_viewport")["preset"].clone();
+            let mut preset = preset;
+            preset["default"] = json!("front");
+            return json!({
+                "focus_target":path, "width":edge, "height":edge, "fov":{"type":"number","minimum":1,"maximum":120},
+                "frames":{"type":"array","minItems":1,"maxItems":12,"description":"Ordered by timestamp_ms, up to four angles per instant. Supply frames from analyze_reference or an earlier validation. Use the same dimensions and FOV.",
+                    "items":{"type":"object","properties":{"timestamp_ms":{"type":"number","minimum":0,"maximum":15000},
+                        "preset":preset,"camera_position":xyz,"look_at":xyz,"signature":{"type":"string"}}}},
+                "max_rgb_mae":{"type":"number","minimum":0,"maximum":1,"default":0.1},
+                "min_iou":{"type":"number","minimum":0,"maximum":1,"default":0.7},
+                "max_alignment":{"type":"number","minimum":0,"maximum":2,"default":0.08},
+                "max_lag_ms":{"type":"number","minimum":0,"maximum":15000,"default":80}
+            });
+        }
+        "build_compare_fix" => {
+            let mut ops = properties("batch_mutate")["operations"].clone();
+            ops["maxItems"] = json!(128);
+            let keys = ops["items"]["properties"].as_object_mut().unwrap();
+            keys.remove("children");
+            keys.insert("op".into(),json!({"enum":["create","update"]}));
+            keys.insert("class".into(),json!({"enum":["Part","WedgePart","CornerWedgePart"]}));
+            return json!({"operations":ops,
+                "checks":{"type":"array","minItems":1,"maxItems":32,"items":{"type":"object","required":["path"],
+                    "properties":{"path":path,"center":xyz,"size":xyz,"tolerance":{"type":"number","minimum":0,"maximum":1,"default":0.01}}}},
+                "commit":{"type":"boolean","default":false},
+                "max_iterations":{"type":"integer","minimum":0,"maximum":4,"default":2}});
+        }
         "inspect_instance" => return json!({"path":path}),
         "get_lighting" => return json!({}),
         "measure_spatial" => return json!({"a":path,"b":path}),

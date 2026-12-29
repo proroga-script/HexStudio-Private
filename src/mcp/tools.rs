@@ -33,6 +33,23 @@ macro_rules! tool {
 }
 
 pub static TOOLS: &[ToolDef] = &[
+    #[cfg(not(target_arch = "wasm32"))]
+    super::stream::TOOL,
+    #[cfg(not(target_arch = "wasm32"))]
+    tool!("analyze_reference", Places, false, false,
+        "Extract timed previews and frame signatures, motion and seeded 2D pose tracks. Pass signatures to validate_visual for comparison.",
+        super::reference::PROPS, ["source"]),
+    #[cfg(not(target_arch = "wasm32"))]
+    tool!("validate_visual", Read, false, false,
+        "Render a timed sequence from up to four fixed cameras per instant. Supply analyze_reference or baseline signatures for silhouette, alignment, appearance and timing checks. Omit frames to collect a four-view baseline.",
+        building, []),
+    tool!("playtest_diagnostics", Read, false, false,
+        "Automatic Play/Run drawn-frame timings, sampled GPU allocations and script errors. report (default) reads the current or last session and deltas. baseline saves the current sample and starts a new window. reset starts a fresh window.",
+        r#"{"action":{"enum":["report","baseline","reset"]}}"#, []),
+    tool!("build_compare_fix", Edit, true, true,
+        "Stage a batch in Edit, test world-space centers and extents, correct part positions and sizes in bounded passes, and remeasure. Only a passing commit:true changes the place, with one undo. No Play, scripts or live sessions.",
+        building, ["operations","checks"]),
+    super::vfx::TOOL,
     tool!("capture_viewport", Read, false, false,
         "UI-free offscreen PNG plus camera and world bounds. Presets fit the target to 80% of the frame. Front looks from -Z. An explicit camera_position overrides fitting. Does not move the editor camera.",
         building, []),

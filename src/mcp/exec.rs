@@ -103,6 +103,16 @@ impl Editor {
             | "transform_group" | "get_lighting" | "set_lighting" | "capture_viewport" | "capture_multiview" =>
                 Ok(self.mcp_build(tool, a)),
             "session_info" => Ok(self.mcp_session_info().into()),
+            "playtest_diagnostics" => self.mcp_diagnostics(a).map(Into::into),
+            "create_vfx" => self.mcp_writable().and_then(|_| super::vfx::create(&mut self.game.doc, a))
+                .map(|j| ToolResult::structured(j).into()),
+            "build_compare_fix" => self.mcp_build_compare_fix(a).map(Into::into),
+            #[cfg(not(target_arch = "wasm32"))]
+            "validate_visual" => super::build::vision::validation::start(self, a),
+            #[cfg(not(target_arch = "wasm32"))]
+            "analyze_reference" => super::reference::start(a),
+            #[cfg(not(target_arch = "wasm32"))]
+            "stream_view" => self.mcp_stream(a),
             "gpu_memory" => self.mcp_gpu_memory(a).map(Into::into),
             "mesh_cost" => self.mcp_mesh_cost(a).map(Into::into),
             "get_tree" => self.mcp_get_tree(a).map(Into::into),
@@ -2018,6 +2028,12 @@ impl Editor {
                 shot.map(|r| self.mcp_shot_note(r, *aimed))
             }
             Op::Capture(capture) => capture.poll(self, ctx),
+            #[cfg(not(target_arch = "wasm32"))]
+            Op::Stream(pull) => self.mcp_poll_stream(ctx, pull),
+            #[cfg(not(target_arch = "wasm32"))]
+            Op::Reference(rx) => super::reference::poll(rx),
+            #[cfg(not(target_arch = "wasm32"))]
+            Op::Validation(check) => check.poll(self, ctx),
             Op::Record(rec) => self.mcp_poll_record(ctx, rec),
             Op::Play { want } => {
                 let playing = self.game.play.is_some();
@@ -2305,6 +2321,12 @@ impl Editor {
                 "The screenshot didn't come back"
             }),
             Op::Capture(_) => ToolResult::error("Offscreen capture timed out"),
+            #[cfg(not(target_arch = "wasm32"))]
+            Op::Stream(_) => ToolResult::error("Stream timed out waiting for a newly drawn viewport"),
+            #[cfg(not(target_arch = "wasm32"))]
+            Op::Reference(_) => ToolResult::error("Reference analysis timed out"),
+            #[cfg(not(target_arch = "wasm32"))]
+            Op::Validation(_) => ToolResult::error("Visual validation timed out"),
             Op::Record(_) => ToolResult::error(if self.app_suspended {
                 "The recording stopped because HexStudio is in the background; bring HexStudio to the foreground and retry"
             } else {
@@ -2368,8 +2390,14 @@ impl Editor {
         self.mcp.views.tick(stamp, self.game.frame_no);
     }
 
+    pub(super) fn mcp_drawn_count(&mut self) -> Option<u64> {
+        self.mcp_views_tick();
+        (self.mcp.views.frame == self.game.frame_no && self.mcp.views.last.is_some())
+            .then_some(self.mcp.views.count)
+    }
+
     /// Starts waiting for new pictures of the view: how many there were.
-    fn mcp_views_asked(&mut self) -> u64 {
+    pub(super) fn mcp_views_asked(&mut self) -> u64 {
         self.mcp_views_tick();
         self.mcp.views.at = Instant::now();
         self.mcp.views.count

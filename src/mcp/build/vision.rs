@@ -24,6 +24,8 @@ use super::{
 use crate::mcp::{exec::base64, Op};
 
 mod overlay;
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) mod validation;
 
 const SHEET: [&str; 4] = ["front", "right", "top", "isometric"];
 

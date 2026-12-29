@@ -140,6 +140,10 @@ pub(super) fn index(d: &Document, refs: &[Ref]) -> R<HashMap<Ref, Bounds>> {
     Ok(map)
 }
 
+pub(super) fn part_bounds(d: &Document, r: Ref) -> R<Bounds> {
+    Ok(Part::read(d, r)?.ok_or("expected a part")?.bounds())
+}
+
 pub(super) fn bounds(d: &Document, r: Ref) -> R<Option<Bounds>> {
     Ok(index(d, &d.subtree(r))?.get(&r).copied())
 }
