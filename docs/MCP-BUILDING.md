@@ -139,3 +139,5 @@ Run `./tools/agent-cargo.sh test --profile agent --locked -p rustudio --lib mcp:
 with a headless wgpu adapter, including software Vulkan. Set `HEX_MCP_TEST_OUTPUT`
 to an existing directory to save the decoded examples and `HEX_MCP_TEST_MAX=1` to
 also exercise both tools at 2048×2048.
+
+See [Android MCP visual workflow](MCP-ANDROID.md) for adaptive streaming, reference comparisons, procedural effects, Play diagnostics and bounded repairs.
