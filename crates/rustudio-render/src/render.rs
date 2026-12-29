@@ -13490,6 +13490,12 @@ impl Renderer {
         self.target.as_ref().map(|t| t.size)
     }
 
+    /// Sample the finished viewport for a GPU-sized preview before readback.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn display_view(&self) -> Option<&wgpu::TextureView> {
+        self.target.as_ref().map(|t| &t.display_view)
+    }
+
     /// Render a second camera into an independent target, sharing the main scene.
     /// Keep both the pending post pass and its queue submission inside the swap.
     pub fn render_monitor(&mut self, rs: &egui_wgpu::RenderState, slot: u64,

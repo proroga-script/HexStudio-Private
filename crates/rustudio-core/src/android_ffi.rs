@@ -904,6 +904,15 @@ fn call_string_with_string(method: &str, arg: &str) -> Option<String> {
     .flatten()
 }
 
+/// Called only from the MCP media worker, with its private temporary directory.
+pub fn decode_reference_video(request: &str) -> Result<(), String> {
+    match call_string_with_string("decodeReferenceVideo", request).as_deref() {
+        Some("OK") => Ok(()),
+        Some(message) => Err(message.to_owned()),
+        None => Err("Android video decoder unavailable".into()),
+    }
+}
+
 /// Opens an exposed Rustudio folder or file in Android's Files app via
 /// `RustudioDocumentsProvider`.
 pub fn open_path(path: &std::path::Path) -> Result<(), String> {

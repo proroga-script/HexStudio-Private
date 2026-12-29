@@ -75,6 +75,7 @@ public class RustudioActivity extends NativeActivity {
     private final BrowserPanel browserPanel = new BrowserPanel(this);
     public void updateBrowser(String frame) { browserPanel.enqueueUpdate(frame); }
     public String browserStatus() { return browserPanel.status; }
+    public String decodeReferenceVideo(String request) { return ReferenceVideo.decode(request); }
     boolean isImeDesired() { return imeDesired; }
 
     private final DeviceDiscovery playDiscovery = new DeviceDiscovery();
