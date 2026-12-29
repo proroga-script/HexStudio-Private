@@ -245,7 +245,8 @@ echo "==> Packaging APK with aapt2"
 # 7. Add classes.dex and native libraries into the APK archive.
 cp "$STAGE/dex/classes.dex" "$STAGE/apk/classes.dex"
 if command -v zip >/dev/null 2>&1; then
-    (cd "$STAGE/apk" && zip -q -r "$STAGE/unaligned.apk" classes.dex lib)
+    # Directory entries under lib/ appear as an empty ABI in aapt badging.
+    (cd "$STAGE/apk" && zip -q -D -r "$STAGE/unaligned.apk" classes.dex lib)
 else
     python3 - "$STAGE/unaligned.apk" "$STAGE/apk" <<'PY'
 import os, sys, zipfile
