@@ -8,6 +8,8 @@
 #   tools/android/build-apk.sh --universal     # arm64-v8a + x86_64 APK
 #   tools/android/build-apk.sh --profile agent # faster incremental build profile
 #   tools/android/build-apk.sh --release       # force release-android LTO profile
+#   tools/android/build-apk.sh --unsigned      # aligned signing input, no key generation
+# Set ANDROID_REQUIRE_KEYSTORE=1 to fail early instead of using a debug key.
 
 # Output: target/android/rustudio-<version>-<abi>.apk
 set -euo pipefail
@@ -19,6 +21,7 @@ ABIS=("arm64-v8a")
 OUT_SUFFIX="arm64-v8a"
 PROFILE="release-android"
 EXPLICIT_PROFILE=0
+UNSIGNED=0
 LOCKED="--locked"
 
 while [ "$#" -gt 0 ]; do
@@ -48,6 +51,9 @@ while [ "$#" -gt 0 ]; do
             PROFILE="release-android"
             EXPLICIT_PROFILE=1
             ;;
+        --unsigned)
+            UNSIGNED=1
+            ;;
         --unlocked)
             LOCKED=""
             ;;
@@ -63,6 +69,13 @@ done
 # profile unless --release / --profile was passed or running in CI.
 if [ "$EXPLICIT_PROFILE" = 0 ] && [ "$OUT_SUFFIX" = "x86_64" ] && [ -z "${CI:-}" ]; then
     PROFILE="agent"
+fi
+
+if [ "${ANDROID_REQUIRE_KEYSTORE:-0}" = 1 ]; then
+    if [ "$UNSIGNED" = 1 ] || [ ! -f "${ANDROID_KEYSTORE:-}" ]; then
+        echo "A signed upgrade requires the original ANDROID_KEYSTORE. Refusing to generate a debug key." >&2
+        exit 1
+    fi
 fi
 
 # Locate Android SDK / NDK / build-tools / platform.
@@ -249,6 +262,16 @@ fi
 # 8. Align and sign APK.
 ALIGNED_APK="$STAGE/aligned.apk"
 "$BUILD_TOOLS/zipalign" -f -p 4 "$STAGE/unaligned.apk" "$ALIGNED_APK"
+
+if [ "$UNSIGNED" = 1 ]; then
+    # Keep signing inputs outside the directory glob used for installable builds.
+    mkdir -p "$OUT/unsigned"
+    UNSIGNED_APK="$OUT/unsigned/rustudio-${VERSION}-$OUT_SUFFIX-unsigned.apk"
+    "$BUILD_TOOLS/zipalign" -c -p 4 "$ALIGNED_APK"
+    cp "$ALIGNED_APK" "$UNSIGNED_APK"
+    echo "$UNSIGNED_APK"
+    exit 0
+fi
 
 KEYSTORE="${ANDROID_KEYSTORE:-$HOME/.android/debug.keystore}"
 KS_PASS="${ANDROID_KEYSTORE_PASS:-android}"
